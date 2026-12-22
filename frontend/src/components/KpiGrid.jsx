@@ -210,7 +210,7 @@ export default function KpiGrid({ kpis, evolucion = [], loading = false }) {
         <StaggerItem key={c.titulo}>
         <motion.article
           whileHover={{ y: -4, scale: 1.01, transition: { duration: 0.2, ease: 'easeOut' } }}
-          className={`card-alive relative h-full rounded-xl border border-line bg-surface px-5 py-4 shadow-card ${
+          className={`card-alive relative h-full rounded-xl border border-line bg-surface px-5 py-4 shadow-card hover:z-30 focus-within:z-30 ${
             c.acento && hayAlertas ? 'border-l-[3px] border-l-alert-fg bg-alert-bg/50' : ''
           }`}
         >
