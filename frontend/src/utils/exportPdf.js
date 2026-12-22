@@ -7,19 +7,19 @@ import { jsPDF } from 'jspdf';
  * sea nítido y ligero incluso sin datos (KPIs en 0 / Sin datos).
  */
 
-// Paleta "Tierra & Institucional Rural" (mismos tokens que la UI)
-const VERDE_OSCURO = [30, 53, 36]; // #1E3524 bosque
-const VERDE = [74, 99, 82]; // #4A6352 salvia
-const DORADO = [184, 134, 45]; // #B8862D ocre trigo
-const GRIS = [91, 97, 90]; // #5B615A tinta secundaria
-const LINEA = [230, 227, 219]; // #E6E3DB hairline
-const PISTA = [237, 235, 228]; // #EDEBE4 pista de barras
+// Paleta "Ruralmente Moderno" (mismos tokens que la UI)
+const VERDE_OSCURO = [27, 54, 36]; // #1B3624 Bosque
+const VERDE = [30, 107, 59]; // #1E6B3B Verde institucional
+const DORADO = [229, 169, 28]; // #E5A91C Mostaza
+const GRIS = [90, 107, 93]; // #5A6B5D tinta secundaria
+const LINEA = [220, 227, 220]; // #DCE3DC borde fino
+const PISTA = [237, 241, 237]; // #EDF1ED pista de barras
 
-// Semáforo desaturado por clave (no se depende del color que envíe la API)
+// Semáforo sobrio por clave (no se depende del color que envíe la API)
 const COLOR_SEMAFORO = {
-  estable: [36, 80, 54], // #245036
-  seguimiento_preventivo: [184, 134, 45], // #B8862D
-  atencion_prioritaria: [140, 45, 45], // #8C2D2D
+  estable: [30, 107, 59], // #1E6B3B
+  seguimiento_preventivo: [201, 138, 20], // #C98A14
+  atencion_prioritaria: [168, 50, 45], // #A8322D
 };
 
 const FOCO_LABEL = {

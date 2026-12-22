@@ -3,82 +3,127 @@
 @tailwind utilities;
 
 /**
- * Tokens semánticos del sistema "Tierra & Institucional Rural".
- * Espejo de tailwind.config.js — si cambia un valor, cámbielo en ambos.
+ * "Ruralmente Agro-Observatorio" — tokens visuales.
+ * Espejo de tailwind.config.js: si cambia un valor, cámbielo en ambos.
  */
 :root {
-  --canvas: #f7f6f2;
+  --frame: #8fc48a;
+  --frame-light: #99c992;
+  --canvas: #f7f8f6;
   --surface: #ffffff;
-  --panel: #f1efe9;
-  --line: #e3dfd5;
-  --track: #edebe4;
+  --panel: #f4f6f4;
+  --olive: #163322;
+  --line: #e2e8e2;
+  --track: #e9efe9;
 
-  --ink: #1a1d1a;
-  --ink-soft: #5b615a;
-  --ink-faint: #8b9089;
+  --ink: #122419;
+  --ink-soft: #516356;
+  --ink-faint: #6b7d70;
 
-  --forest: #1e3524;
-  --forest-hover: #294731;
-  --sage: #4a6352;
-  --sage-tint: #eef2ee;
+  --forest: #163322;
+  --forest-hover: #1f442e;
+  --leaf: #2e7d32;
+  --field: #4caf50;
+  --leaf-tint: #eaf4ea;
+  --mint: #388e3c;
 
-  --ochre: #b8862d;
-  --ochre-hover: #9a6f22;
-  --ochre-tint: #f9f4e8;
+  --amber: #d98a1c;
+  --amber-hover: #be7614;
+  --amber-tint: #fdf4e3;
 
-  --ok-fg: #245036;
-  --ok-bg: #ecf3ee;
-  --ok-line: #c8ddcf;
+  --ok-fg: #2e7d32;
+  --ok-bg: #eaf4ea;
+  --ok-line: #c6e0c8;
 
-  --warn-fg: #8a5314;
-  --warn-bg: #faf1e4;
-  --warn-line: #ead4b2;
+  --warn-fg: #b26f0f;
+  --warn-bg: #fdf4e3;
+  --warn-line: #efd8ae;
 
-  --alert-fg: #8c2d2d;
-  --alert-bg: #f9ecec;
-  --alert-line: #e6caca;
+  --alert-fg: #c62828;
+  --alert-bg: #fbeaea;
+  --alert-line: #eac4c4;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-canvas font-sans text-ink antialiased;
+  @apply font-sans text-ink antialiased;
+  background: linear-gradient(145deg, #99c992 0%, #8fc48a 48%, #7fb97a 100%);
+  background-attachment: fixed;
   text-rendering: optimizeLegibility;
-  /* Las capas ambientales decorativas nunca provocan scroll horizontal */
   overflow-x: clip;
+  min-height: 100vh;
 }
 
 ::selection {
-  background: var(--ochre-tint);
+  background: #d5ebd6;
   color: var(--forest);
 }
 
-/* Barras de progreso: ancho animado, sin rebote (sin reduced-motion). */
-.bar-fill {
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+:focus-visible {
+  outline: 2px solid var(--field);
+  outline-offset: 2px;
 }
 
-/*
- * Micro-patrón topográfico (curvas de nivel) como fondo decorativo.
- * Se usa con opacidad del elemento ~0.04–0.06 sobre el hero strip bosque
- * (versión clara) y en el contenedor de territorio (versión oscura).
- * SVG inline en data-URI; `background-size: cover` para que no se repita.
- */
-.topo-pattern-light {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300' viewBox='0 0 800 300' fill='none' stroke='%23F7F6F2' stroke-width='1.2'%3E%3Cpath d='M-20 260 C150 200 260 300 420 230 C560 170 680 250 820 190'/%3E%3Cpath d='M-20 230 C150 170 260 270 420 200 C560 140 680 220 820 160'/%3E%3Cpath d='M-20 200 C150 140 260 240 420 170 C560 110 680 190 820 130'/%3E%3Cpath d='M-20 170 C150 110 260 210 420 140 C560 80 680 160 820 100'/%3E%3Cpath d='M-20 140 C150 80 260 180 420 110 C560 50 680 130 820 70'/%3E%3Cpath d='M-20 110 C150 50 260 150 420 80 C560 20 680 100 820 40'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center;
+/* Scroll fino (tablas y listas largas) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d4ddd4 transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #d4ddd4;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.topo-pattern-dark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300' viewBox='0 0 800 300' fill='none' stroke='%231E3524' stroke-width='1.2'%3E%3Cpath d='M-20 260 C150 200 260 300 420 230 C560 170 680 250 820 190'/%3E%3Cpath d='M-20 230 C150 170 260 270 420 200 C560 140 680 220 820 160'/%3E%3Cpath d='M-20 200 C150 140 260 240 420 170 C560 110 680 190 820 130'/%3E%3Cpath d='M-20 170 C150 110 260 210 420 140 C560 80 680 160 820 100'/%3E%3Cpath d='M-20 140 C150 80 260 180 420 110 C560 50 680 130 820 70'/%3E%3Cpath d='M-20 110 C150 50 260 150 420 80 C560 20 680 100 820 40'/%3E%3C/svg%3E");
-  background-size: cover;
-  background-position: center;
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-/*
- * Shimmer cálido para skeletons (regla exacta del sistema de movimiento):
- * degrada `#ece8df → #f7f5ef` en 1.4s ease-in-out infinito.
- */
-@keyframes ruralShimmer {
+/* ------------------------------------------------------------------ */
+/* Superficies                                                        */
+/* ------------------------------------------------------------------ */
+
+.topo-mesh {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320' viewBox='0 0 640 320' fill='none' stroke='%23163322' stroke-width='1'%3E%3Cpath d='M-20 280 C 120 210, 220 320, 360 250 S 560 170, 660 220'/%3E%3Cpath d='M-20 250 C 120 180, 220 290, 360 220 S 560 140, 660 190'/%3E%3Cpath d='M-20 220 C 120 150, 220 260, 360 190 S 560 110, 660 160'/%3E%3Cpath d='M-20 190 C 120 120, 220 230, 360 160 S 560 80, 660 130'/%3E%3Cpath d='M-20 160 C 120 90, 220 200, 360 130 S 560 50, 660 100'/%3E%3Cpath d='M-20 130 C 120 60, 220 170, 360 100 S 560 20, 660 70'/%3E%3Cpath d='M-20 100 C 120 30, 220 140, 360 70 S 560 -10, 660 40'/%3E%3C/svg%3E");
+  background-size: 640px 320px;
+  background-repeat: repeat;
+}
+
+.topo-mesh-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='320' viewBox='0 0 640 320' fill='none' stroke='%238FC48A' stroke-width='1'%3E%3Cpath d='M-20 280 C 120 210, 220 320, 360 250 S 560 170, 660 220'/%3E%3Cpath d='M-20 250 C 120 180, 220 290, 360 220 S 560 140, 660 190'/%3E%3Cpath d='M-20 220 C 120 150, 220 260, 360 190 S 560 110, 660 160'/%3E%3Cpath d='M-20 190 C 120 120, 220 230, 360 160 S 560 80, 660 130'/%3E%3Cpath d='M-20 160 C 120 90, 220 200, 360 130 S 560 50, 660 100'/%3E%3Cpath d='M-20 130 C 120 60, 220 170, 360 100 S 560 20, 660 70'/%3E%3Cpath d='M-20 100 C 120 30, 220 140, 360 70 S 560 -10, 660 40'/%3E%3C/svg%3E");
+  background-size: 560px 280px;
+  background-repeat: repeat;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(1.08);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+}
+
+.glass-dark {
+  background: rgba(22, 51, 34, 0.72);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Movimiento                                                         */
+/* ------------------------------------------------------------------ */
+
+@keyframes shimmer {
   0% {
     background-position: -200% 0;
   }
@@ -87,119 +132,41 @@ body {
   }
 }
 
-.skeleton-rural {
-  background: linear-gradient(90deg, #ece8df 25%, #f7f5ef 50%, #ece8df 75%);
+.skeleton {
+  background: linear-gradient(90deg, #e7ede7 25%, #f6f9f6 50%, #e7ede7 75%);
   background-size: 200% 100%;
-  animation: ruralShimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.35s ease-in-out infinite;
 }
 
-/* Deriva lenta del patrón topográfico del header/hero (22s alternado). */
 @keyframes topoDrift {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(-18px, -10px, 0);
+    transform: translate3d(-14px, -6px, 0);
   }
 }
 
 .topo-drift {
-  animation: topoDrift 22s ease-in-out infinite alternate;
-}
-
-/* Flujo horizontal continuo del relieve (28s linear, sin alternate). */
-@keyframes topoStream {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-36px, 0, 0);
-  }
-}
-
-.topo-stream {
-  animation: topoStream 28s linear infinite;
+  animation: topoDrift 24s ease-in-out infinite alternate;
   will-change: transform;
 }
 
-/* Halos orgánicos del hero: dos manchas que derivan en contrafase. */
-@keyframes auroraFloatA {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(28px, -12px, 0) scale(1.14);
-  }
-}
-
-@keyframes auroraFloatB {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.06);
-  }
-  to {
-    transform: translate3d(-32px, 12px, 0) scale(0.96);
-  }
-}
-
-.aurora-halo-a {
-  background: radial-gradient(560px 220px at 18% 22%, rgba(74, 99, 82, 0.22), transparent 62%);
-  filter: blur(10px);
-  animation: auroraFloatA 11s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.aurora-halo-b {
-  background: radial-gradient(500px 200px at 86% 88%, rgba(184, 134, 45, 0.16), transparent 58%);
-  filter: blur(10px);
-  animation: auroraFloatB 16s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-/* Línea de horizonte: un destello recorre el borde inferior cada 6s. */
-@keyframes horizonSlide {
+@keyframes statusPing {
   0% {
-    transform: translateX(-120%);
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  82% {
-    opacity: 1;
+    transform: scale(1);
+    opacity: 0.65;
   }
   100% {
-    transform: translateX(340%);
+    transform: scale(2.1);
     opacity: 0;
   }
 }
 
-.horizon-pulse-line {
-  animation: horizonSlide 6s ease-in-out infinite;
-  will-change: transform;
+.status-ping {
+  animation: statusPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/*
- * Resplandor orgánico del hero: manchas suaves salvia/ocre que derivan
- * en escala + traslación (14s alternado) sobre la franja verde bosque.
- */
-@keyframes auroraDrift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-24px, 10px, 0) scale(1.08);
-  }
-}
-
-.aurora-layer {
-  background:
-    radial-gradient(620px 230px at 16% 18%, rgba(74, 99, 82, 0.22), transparent 62%),
-    radial-gradient(540px 210px at 88% 92%, rgba(184, 134, 45, 0.16), transparent 58%);
-  animation: auroraDrift 14s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-/* Guía punteada deslizante (stroke-dashoffset continuo, 4s). */
 @keyframes dashSlide {
   to {
     stroke-dashoffset: -44;
@@ -211,146 +178,74 @@ body {
   will-change: stroke-dashoffset;
 }
 
-/* Recorrido de luz continuo sobre barras y tramo guía (2.6s linear). */
-@keyframes barSweep {
-  from {
-    transform: translateX(-160%);
-  }
-  to {
-    transform: translateX(340%);
-  }
+.bar-fill {
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bar-shine {
-  animation: barSweep 2.6s linear infinite;
-  will-change: transform;
-}
-
-/* Destello diagonal periódico de las tarjetas KPI (ciclo de 8s). */
-@keyframes sheenSweep {
-  0% {
-    transform: translateX(-180%) skewX(-12deg);
-    opacity: 0;
-  }
-  16% {
-    opacity: 1;
-  }
-  42% {
-    transform: translateX(340%) skewX(-12deg);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(340%) skewX(-12deg);
-    opacity: 0;
-  }
-}
-
-.sheen-sweep {
-  animation: sheenSweep 8s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Halo expansivo del último punto de la evolución. */
-@keyframes evoPulse {
-  0% {
-    transform: scale(0.5);
-    opacity: 0.55;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
-
-.evo-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: evoPulse 2.4s ease-out infinite;
-}
-
-/* Rail de Atención Prioritaria: respiración suave de opacidad (3.2s). */
-@keyframes railBreathe {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.rail-breathe {
-  animation: railBreathe 3.2s ease-in-out infinite;
-}
-
-/* Control de intensidad "Calmo": pausa las animaciones ambientales extra. */
 .ritmo-calmo .ambient-anim {
   animation-play-state: paused !important;
 }
 
-/* Anillo sutil del punto de estado (WhatsApp/DB): escala y se desvanece. */
-@keyframes statusPing {
-  0% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
+/* ------------------------------------------------------------------ */
+/* Interacción                                                        */
+/* ------------------------------------------------------------------ */
 
-.status-ping {
-  animation: statusPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-/* Tarjetas vivas: elevación mínima y borde apenas más presente al hover. */
-.card-alive {
+.card-hover {
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms ease,
-    border-color 220ms ease;
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
 }
 
-.card-alive:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px -12px rgba(30, 53, 36, 0.16);
-  border-color: #c8c2b4;
+.card-hover:hover {
+  transform: translateY(-1.5px);
+  border-color: #ced9ce;
+  box-shadow: 0 4px 12px -4px rgba(18, 36, 25, 0.08), 0 18px 34px -22px rgba(18, 36, 25, 0.18);
 }
 
-/* Botones táctiles: respuesta inmediata al pulsar (scale 0.96). */
+.row-hover {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.row-hover:hover {
+  background-color: #f4f7f4;
+}
+
 .btn-tactile {
   transition:
-    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 180ms ease;
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .btn-tactile:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .bar-fill,
-  .skeleton-rural,
+  .skeleton,
   .topo-drift,
-  .topo-stream,
-  .aurora-layer,
-  .aurora-halo-a,
-  .aurora-halo-b,
-  .horizon-pulse-line,
-  .guide-dash,
-  .bar-shine,
-  .sheen-sweep,
-  .evo-halo,
-  .rail-breathe,
   .status-ping,
-  .card-alive,
-  .btn-tactile {
+  .guide-dash,
+  .card-hover,
+  .btn-tactile,
+  .row-hover {
     animation: none;
     transition: none;
   }
 
-  .card-alive:hover,
+  .card-hover:hover,
   .btn-tactile:active {
     transform: none;
   }

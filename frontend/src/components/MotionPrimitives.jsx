@@ -17,10 +17,10 @@ export function ViewTransition({ viewKey, children }) {
   return (
     <motion.div
       key={viewKey}
-      initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
+      initial={{ opacity: 0, y: 8, filter: 'blur(3px)' }}
       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: -10, filter: 'blur(3px)' }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, y: -6, filter: 'blur(2px)' }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -74,7 +74,7 @@ export function StaggerItem({ children, className = '' }) {
 export function ModalMotion({ children, onClose, panelClassName = '', labelledBy }) {
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="presentation"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

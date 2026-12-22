@@ -1,8 +1,5 @@
 /**
- * Pie institucional + selector discreto de ritmo ambiental.
- * "Normal" deja corriendo las animaciones continuas extra (capas del
- * hero, barridos, pulsos); "Calmo" las pausa vía la clase `ritmo-calmo`
- * en la raíz (sin tocar el bloque de accesibilidad reduced-motion).
+ * Pie institucional minimalista integrado dentro del contenedor redondeado.
  */
 const RITMOS = [
   { valor: 'normal', label: 'Normal' },
@@ -11,36 +8,36 @@ const RITMOS = [
 
 export default function Footer({ ritmo = 'normal', onRitmoChange }) {
   return (
-    <footer className="mt-10 border-t border-line pb-8 pt-5">
-      <p className="text-center text-[12.5px] leading-relaxed text-ink-faint">
-        Grupo Ruralmente S.A.S. BIC · Escuchar · Cuidar · Transformar · Herramienta de apoyo
-        psicosocial, no reemplaza atención médica.
-      </p>
-      {onRitmoChange && (
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <span className="text-[11px] font-medium text-ink-faint">Ritmo</span>
-          <span className="inline-flex rounded-full border border-line bg-surface p-0.5">
-            {RITMOS.map((r) => {
-              const activo = ritmo === r.valor;
-              return (
-                <button
-                  key={r.valor}
-                  type="button"
-                  aria-pressed={activo}
-                  onClick={() => onRitmoChange(r.valor)}
-                  className={`btn-tactile rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ${
-                    activo
-                      ? 'bg-sage-tint text-forest'
-                      : 'text-ink-faint hover:text-ink'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
-          </span>
-        </div>
-      )}
+    <footer className="rounded-b-3xl border-t border-line bg-surface/65 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[10px] font-medium text-ink-faint">
+        <p className="max-w-[760px] leading-relaxed">
+          Grupo Ruralmente S.A.S. BIC · Escuchar · Cuidar · Transformar · Herramienta de apoyo
+          psicosocial, no reemplaza atención médica.
+        </p>
+        {onRitmoChange && (
+          <div className="flex items-center gap-2">
+            <span className="text-[9.5px] uppercase tracking-[0.06em]">Movimiento</span>
+            <span className="inline-flex overflow-hidden rounded-full border border-line bg-panel p-0.5">
+              {RITMOS.map((r) => {
+                const activo = ritmo === r.valor;
+                return (
+                  <button
+                    key={r.valor}
+                    type="button"
+                    aria-pressed={activo}
+                    onClick={() => onRitmoChange(r.valor)}
+                    className={`btn-tactile rounded-full px-2.5 py-0.5 text-[9.5px] font-semibold transition-colors ${
+                      activo ? 'bg-surface text-forest shadow-card' : 'text-ink-faint hover:text-ink'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+        )}
+      </div>
     </footer>
   );
 }

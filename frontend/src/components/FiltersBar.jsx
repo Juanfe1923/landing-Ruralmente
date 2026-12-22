@@ -1,147 +1,197 @@
-import { Download } from 'lucide-react';
-import { LayoutGroup, motion } from 'framer-motion';
+import { Download, HeartHandshake, X } from 'lucide-react';
 
 /**
- * Barra de acciones y filtros del Observatorio.
- * - Foco (Productividad / Comunidad) como segmented control sobrio sobre
- *   pista `#EDEBE4`, pestaña activa en blanco con sombra mínima.
- * - Botón ejecutivo de exportación: verde bosque `#1E3524`, texto papel.
- * - Selects y chips con transiciones de 150ms.
+ * Sub-barra de estado y acción:
+ * - Izquierda: chips de estado (Todos, Estable, Preventivo, Prioritario) con
+ *   conteos reales + selector compacto de periodo.
+ * - Derecha: botón principal verde bosque (Exportar PDF) y acceso rápido.
  */
 
 const PERIODOS = [
-  { valor: '7d', label: 'Últimos 7 días' },
-  { valor: '30d', label: 'Últimos 30 días' },
-  { valor: '90d', label: 'Últimos 90 días' },
-  { valor: '12m', label: 'Último año' },
+  { valor: '7d', corto: '7D', label: 'Últimos 7 días' },
+  { valor: '30d', corto: '30D', label: 'Últimos 30 días' },
+  { valor: '90d', corto: '90D', label: 'Últimos 90 días' },
+  { valor: '12m', corto: '12M', label: 'Último año' },
 ];
 
 const ESTADOS = [
-  { valor: 'todos', label: 'Todos' },
-  { valor: 'estable', label: 'Estable' },
-  { valor: 'seguimiento_preventivo', label: 'Seguimiento Preventivo' },
-  { valor: 'atencion_prioritaria', label: 'Atención Prioritaria' },
+  {
+    valor: 'todos',
+    label: 'Todos',
+    dot: '#163322',
+    activeClass: 'border-forest bg-forest text-white',
+  },
+  {
+    valor: 'estable',
+    label: 'Estable',
+    dot: '#2E7D32',
+    activeClass: 'border-ok-line bg-ok-bg text-ok-fg',
+  },
+  {
+    valor: 'seguimiento_preventivo',
+    label: 'Preventivo',
+    dot: '#D98A1C',
+    activeClass: 'border-warn-line bg-warn-bg text-warn-fg',
+  },
+  {
+    valor: 'atencion_prioritaria',
+    label: 'Prioritario',
+    dot: '#C62828',
+    activeClass: 'border-alert-line bg-alert-bg text-alert-fg',
+  },
 ];
-
-const FOCOS = [
-  { valor: 'productividad', label: 'Bienestar para la Productividad (Fincas y Empresas)' },
-  { valor: 'comunidad', label: 'Desarrollo Rural Comunitario (Alcaldías y ONG)' },
-];
-
-const claseLabel = 'text-[11px] font-semibold uppercase tracking-wider text-ink-soft';
-const claseSelect =
-  'h-9 rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium text-ink outline-none transition-all duration-150 focus:border-sage focus:ring-2 focus:ring-sage/20';
 
 export default function FiltersBar({
-  foco,
-  onFocoChange,
-  periodo,
+  periodo = '30d',
   onPeriodoChange,
-  sede,
+  sede = 'todas',
   onSedeChange,
   sedes = [],
-  estadoEmocional,
+  estadoEmocional = 'todos',
   onEstadoChange,
+  distribucion = [],
   onExport,
   exporting = false,
+  onOpenSupport,
 }) {
-  const claseChip = (activo) =>
-    `rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all duration-150 ${
-      activo
-        ? 'border-forest bg-forest text-canvas'
-        : 'border-line bg-surface text-ink-soft hover:border-ink-faint hover:text-ink'
-    }`;
+  const conteo = Object.fromEntries(
+    (distribucion || []).map((d) => [d.clave, Number(d.cantidad) || 0])
+  );
+  const total = Object.values(conteo).reduce((acc, n) => acc + n, 0);
+  const numero = (valor) => (valor === 'todos' ? total : conteo[valor] || 0);
+  const hayFiltros = sede !== 'todas' || estadoEmocional !== 'todos' || periodo !== '30d';
 
   return (
-    <section aria-label="Filtros del observatorio" className="mt-6">
-      {/* Segmented de foco + acción de reporte */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <LayoutGroup id="foco-observatorio">
+    <section
+      aria-label="Filtros y acciones del observatorio"
+      className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line bg-surface/70 px-3 py-2.5 sm:px-5"
+    >
+      {/* Chips de estado + periodo */}
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0">
         <div
-          className="flex max-w-full rounded-lg bg-track p-1"
-          role="tablist"
-          aria-label="Foco del observatorio"
+          className="flex shrink-0 items-center gap-1.5"
+          role="group"
+          aria-label="Filtrar por estado emocional"
         >
-          {FOCOS.map((f) => {
-            const activo = foco === f.valor;
+          {ESTADOS.map((e) => {
+            const activo = estadoEmocional === e.valor;
+            const n = numero(e.valor);
             return (
               <button
-                key={f.valor}
+                key={e.valor}
                 type="button"
-                role="tab"
-                aria-selected={activo}
-                onClick={() => onFocoChange(f.valor)}
-                className={`relative rounded-md px-3.5 py-1.5 text-left text-[12.5px] font-medium leading-snug transition-colors duration-150 ${
-                  activo ? 'text-forest' : 'text-ink-soft hover:text-ink'
+                aria-pressed={activo}
+                onClick={() => onEstadoChange?.(e.valor)}
+                className={`btn-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold tabular-nums transition-all ${
+                  activo
+                    ? e.activeClass
+                    : 'border-line bg-surface text-ink-soft hover:border-sage/35 hover:text-ink'
                 }`}
               >
-                {activo && (
-                  <motion.span
-                    layoutId="filterTabPill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-md bg-surface shadow-sm"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10">{f.label}</span>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: activo && e.valor === 'todos' ? '#4CAF50' : e.dot,
+                  }}
+                />
+                <span>{e.label}</span>
+                <span
+                  className={`text-[10.5px] font-medium ${
+                    activo ? 'opacity-90' : 'text-ink-faint'
+                  }`}
+                >
+                  {n}
+                </span>
               </button>
             );
           })}
         </div>
-        </LayoutGroup>
 
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={exporting}
-          className="btn-tactile inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-[13px] font-semibold text-canvas hover:-translate-y-px hover:bg-forest-hover hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
+        <span aria-hidden="true" className="hidden h-5 w-px shrink-0 bg-line sm:block" />
+
+        {/* Periodo compacto */}
+        <div
+          className="inline-flex shrink-0 items-center rounded-full border border-line bg-panel p-0.5"
+          role="group"
+          aria-label="Periodo de lectura"
         >
-          <Download size={15} strokeWidth={1.75} aria-hidden="true" />
-          {exporting ? 'Generando PDF…' : 'Exportar reporte PDF'}
-        </button>
-      </div>
+          {PERIODOS.map((p) => {
+            const activo = periodo === p.valor;
+            return (
+              <button
+                key={p.valor}
+                type="button"
+                title={p.label}
+                aria-pressed={activo}
+                onClick={() => onPeriodoChange?.(p.valor)}
+                className={`btn-tactile rounded-full px-2.5 py-1 text-[10.5px] font-semibold tabular-nums transition-colors ${
+                  activo
+                    ? 'bg-surface text-forest shadow-card'
+                    : 'text-ink-faint hover:text-ink-soft'
+                }`}
+              >
+                {p.corto}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Filtros */}
-      <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3 rounded-xl border border-line bg-panel px-4 py-3.5 shadow-card">
-        <label className="flex flex-col gap-1.5">
-          <span className={claseLabel}>Periodo</span>
-          <select value={periodo} onChange={(e) => onPeriodoChange(e.target.value)} className={claseSelect}>
-            {PERIODOS.map((p) => (
-              <option key={p.valor} value={p.valor}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex min-w-[230px] flex-1 flex-col gap-1.5 sm:max-w-[320px]">
-          <span className={claseLabel}>Sede o Territorio</span>
-          <select value={sede} onChange={(e) => onSedeChange(e.target.value)} className={claseSelect}>
-            <option value="todas">Todas las fincas y territorios</option>
+        {/* Selector de sede en móvil (en desktop vive en el TopBar) */}
+        {sedes.length > 0 && (
+          <select
+            value={sede}
+            onChange={(e) => onSedeChange?.(e.target.value)}
+            aria-label="Sede o territorio"
+            className="shrink-0 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink outline-none sm:hidden"
+          >
+            <option value="todas">Todas</option>
             {sedes.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nombre}
               </option>
             ))}
           </select>
-        </label>
+        )}
 
-        <div className="flex flex-col gap-1.5">
-          <span className={claseLabel}>Estado Emocional</span>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Estado emocional">
-            {ESTADOS.map((e) => (
-              <button
-                key={e.valor}
-                type="button"
-                aria-pressed={estadoEmocional === e.valor}
-                className={claseChip(estadoEmocional === e.valor)}
-                onClick={() => onEstadoChange(e.valor)}
-              >
-                {e.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        {hayFiltros && (
+          <button
+            type="button"
+            onClick={() => {
+              onPeriodoChange?.('30d');
+              onSedeChange?.('todas');
+              onEstadoChange?.('todos');
+            }}
+            className="btn-tactile inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-medium text-ink-faint hover:bg-panel hover:text-ink"
+          >
+            <X size={11} strokeWidth={2.2} aria-hidden="true" />
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      {/* Acciones derecha */}
+      <div className="flex shrink-0 items-center gap-2">
+        {onOpenSupport && (
+          <button
+            type="button"
+            onClick={onOpenSupport}
+            className="btn-tactile hidden items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-forest hover:border-sage/40 hover:bg-sage-tint lg:inline-flex"
+          >
+            <HeartHandshake size={13} strokeWidth={2} aria-hidden="true" />
+            Acompañamiento
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onExport}
+          disabled={exporting}
+          aria-label={exporting ? 'Generando PDF' : 'Exportar PDF'}
+          className="btn-tactile inline-flex items-center gap-1.5 rounded-xl bg-forest px-3.5 py-1.5 text-[11.5px] font-semibold text-white shadow-card hover:bg-forest-hover hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Download size={13} strokeWidth={2.1} aria-hidden="true" />
+          <span>{exporting ? 'Generando…' : 'Exportar PDF'}</span>
+        </button>
       </div>
     </section>
   );

@@ -1,133 +1,262 @@
-import { LayoutGroup, motion } from 'framer-motion';
-import TextReveal from './TextReveal.jsx';
-import TopBar from './TopBar.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Bell, ChevronDown, HelpCircle, MapPin, Search, X } from 'lucide-react';
+import logoUrl from '../img/logo/logo1.png';
 
 /**
- * Header unificado y minimalista.
- * - Una sola barra superior `h-16` (lienzo traslúcido + blur + borde hairline)
- *   con marca Ruralmente, navegación principal como segmented control sobrio
- *   (Vista general / Acompañamiento Personalizado) y pill de estado.
- * - Debajo, el titular editorial del Observatorio en Fraunces (no fijo).
+ * Barra superior compacta del Observatorio:
+ * - Logo Ruralmente a la izquierda.
+ * - Selectores de Foco y Sede al lado.
+ * - Buscador central (conectado al estado real `q`).
+ * - Notificaciones de estado (DB / WA), ayuda rápida y avatar a la derecha.
  */
-const VISTAS = [
-  { valor: 'general', label: 'Vista general' },
-  { valor: 'acompanamiento', label: 'Acompañamiento Personalizado' },
+
+const FOCOS = [
+  { valor: 'productividad', label: 'Productividad' },
+  { valor: 'comunidad', label: 'Comunidad' },
 ];
 
-export default function Header({ vista = 'general', onVistaChange, whatsappConnected = false }) {
+export default function Header({
+  vista = 'general',
+  onVistaChange,
+  foco = 'productividad',
+  onFocoChange,
+  sede = 'todas',
+  onSedeChange,
+  sedes = [],
+  q = '',
+  onQChange,
+  whatsappConnected = false,
+  dbConnected = false,
+}) {
+  const [menuAbierto, setMenuAbierto] = useState(null); // 'notif' | 'help' | null
+  const accionesRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuAbierto) return undefined;
+    const cerrarClick = (e) => {
+      if (accionesRef.current && !accionesRef.current.contains(e.target)) {
+        setMenuAbierto(null);
+      }
+    };
+    const cerrarEsc = (e) => {
+      if (e.key === 'Escape') setMenuAbierto(null);
+    };
+    document.addEventListener('pointerdown', cerrarClick);
+    window.addEventListener('keydown', cerrarEsc);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarClick);
+      window.removeEventListener('keydown', cerrarEsc);
+    };
+  }, [menuAbierto]);
+
+  const alertaOffline = !dbConnected || !whatsappConnected;
+
   return (
-    <>
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex min-h-16 w-full max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 sm:px-6">
-          {/* Marca */}
-          <div className="flex items-center gap-2.5">
-            <div
+    <header className="sticky top-0 z-40 rounded-t-3xl border-b border-line bg-surface/95 px-3 py-2.5 backdrop-blur-md sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+        {/* Marca */}
+        <button
+          type="button"
+          onClick={() => onVistaChange?.('general')}
+          aria-label="Ir al observatorio Ruralmente"
+          className="btn-tactile flex shrink-0 items-center rounded-xl pr-1 focus-visible:ring-2 focus-visible:ring-field/40"
+        >
+          <img
+            src={logoUrl}
+            alt="Ruralmente"
+            className="h-7 w-auto object-contain sm:h-8"
+          />
+        </button>
+
+        <span aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-line sm:block" />
+
+        {/* Selectores de foco y sede */}
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+          <label className="relative flex items-center rounded-xl border border-line bg-panel px-2.5 py-1.5 transition-colors focus-within:border-sage focus-within:bg-surface">
+            <span className="sr-only">Foco del observatorio</span>
+            <select
+              value={foco}
+              onChange={(e) => onFocoChange?.(e.target.value)}
+              className="cursor-pointer appearance-none bg-transparent pr-4 text-[11.5px] font-semibold text-forest outline-none"
+            >
+              {FOCOS.map((f) => (
+                <option key={f.valor} value={f.valor}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={12}
+              strokeWidth={2.2}
               aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest font-display text-[17px] font-semibold text-canvas"
-            >
-              R
-            </div>
-            <div className="leading-tight">
-              <p className="font-display text-[16px] font-semibold tracking-[0.01em] text-ink">
-                Ruralmente
-              </p>
-              <p className="text-[10.5px] font-medium tracking-wide text-ink-faint">
-                GRUPO RURALMENTE S.A.S. BIC
-              </p>
-            </div>
-          </div>
+              className="pointer-events-none absolute right-2 text-ink-faint"
+            />
+          </label>
 
-          {/* Navegación principal: segmented control sobrio */}
-          {onVistaChange && (
-            <LayoutGroup id="vistas-principales">
-            <nav
-              aria-label="Navegación principal"
-              className="order-3 flex w-full rounded-lg bg-track p-1 sm:order-none sm:ml-2 sm:w-auto"
+          <label className="relative hidden items-center rounded-xl border border-line bg-surface px-2.5 py-1.5 transition-colors focus-within:border-sage sm:flex">
+            <MapPin size={12} strokeWidth={2} aria-hidden="true" className="mr-1.5 shrink-0 text-sage" />
+            <span className="sr-only">Sede o territorio</span>
+            <select
+              value={sede}
+              onChange={(e) => onSedeChange?.(e.target.value)}
+              className="max-w-[150px] cursor-pointer appearance-none truncate bg-transparent pr-4 text-[11.5px] font-medium text-ink outline-none lg:max-w-[180px]"
             >
-              {VISTAS.map((v) => {
-                const activo = vista === v.valor;
-                return (
-                  <button
-                    key={v.valor}
-                    type="button"
-                    aria-current={activo ? 'page' : undefined}
-                    onClick={() => onVistaChange(v.valor)}
-                    className={`relative flex-1 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 sm:flex-none ${
-                      activo ? 'text-forest' : 'text-ink-soft hover:text-ink'
-                    }`}
-                  >
-                    {activo && (
-                      <motion.span
-                        layoutId="headerTabPill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="absolute inset-0 rounded-md bg-surface shadow-sm"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">{v.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-            </LayoutGroup>
-          )}
-
-          {/* Estado: equipo + pill discreto */}
-          <div className="ml-auto flex items-center gap-4">
-            <span className="hidden items-center gap-2 text-[12.5px] font-medium text-ink-soft md:inline-flex">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sage" />
-              Equipo Psicosocial
-            </span>
-            <TopBar whatsappConnected={whatsappConnected} />
-          </div>
+              <option value="todas">Todas las sedes</option>
+              {sedes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={12}
+              strokeWidth={2.2}
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 text-ink-faint"
+            />
+          </label>
         </div>
-      </header>
 
-      {/* Hero strip compacto: banda bosque con relieve topográfico sutil.
-          Identidad, sin datos: nunca un bloque gigante. */}
-      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6">
-        <div className="relative mt-6 overflow-hidden rounded-2xl bg-forest px-6 py-5 shadow-card">
-          {/* Tres capas ambientales continuas, decorativas y sin interacción:
-              halos orgánicos en contrafase + relieve topográfico en flujo
-              horizontal, más el pulso de horizonte en el borde inferior. */}
-          <div
+        {/* Buscador central */}
+        <label className="group order-3 flex w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-panel px-3 py-1.5 transition-all focus-within:border-sage focus-within:bg-surface focus-within:ring-2 focus-within:ring-sage/10 sm:order-none sm:mx-auto sm:max-w-[340px] sm:flex-1 lg:max-w-[400px]">
+          <Search
+            size={14}
+            strokeWidth={2}
             aria-hidden="true"
-            className="aurora-halo-a ambient-anim pointer-events-none absolute -inset-x-8 -inset-y-6"
+            className="shrink-0 text-ink-faint group-focus-within:text-sage"
           />
-          <div
-            aria-hidden="true"
-            className="aurora-halo-b ambient-anim pointer-events-none absolute -inset-x-8 -inset-y-6"
+          <span className="sr-only">Buscar caso, código o sede</span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              onQChange?.(e.target.value);
+              if (vista !== 'general' && vista !== 'acompanamiento' && e.target.value.trim()) {
+                onVistaChange?.('general');
+              }
+            }}
+            placeholder="Buscar caso, código o sede…"
+            className="w-full min-w-0 bg-transparent text-[12px] text-ink outline-none placeholder:text-ink-faint"
           />
-          <div
-            aria-hidden="true"
-            className="topo-pattern-light topo-stream ambient-anim pointer-events-none absolute -inset-y-2 -left-[6%] w-[112%] opacity-[0.05]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px overflow-hidden bg-canvas/10"
+          {q && (
+            <button
+              type="button"
+              onClick={() => onQChange?.('')}
+              aria-label="Limpiar búsqueda"
+              className="rounded-full p-0.5 text-ink-faint hover:bg-track hover:text-ink"
+            >
+              <X size={12} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          )}
+        </label>
+
+        {/* Acciones derecha: notificaciones, ayuda, avatar */}
+        <div ref={accionesRef} className="relative ml-auto flex shrink-0 items-center gap-1.5 sm:ml-0">
+          {/* Estado / Notificaciones */}
+          <button
+            type="button"
+            onClick={() => setMenuAbierto((m) => (m === 'notif' ? null : 'notif'))}
+            aria-label="Estado de conexiones y alertas"
+            aria-expanded={menuAbierto === 'notif'}
+            className="btn-tactile relative flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface text-ink-soft hover:border-sage/40 hover:bg-panel hover:text-forest"
           >
-            <span className="horizon-pulse-line ambient-anim block h-full w-1/3 bg-gradient-to-r from-transparent via-ochre/80 to-transparent" />
-          </div>
-          <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-            <div>
-              <span aria-hidden="true" className="block h-[2px] w-7 bg-ochre" />
-              <TextReveal>
-                <h1 className="mt-3 font-display text-[27px] font-semibold leading-[1.15] text-canvas sm:text-[30px]">
-                  Observatorio de Salud Mental y Bienestar
-                </h1>
-              </TextReveal>
-              <TextReveal delay={0.08}>
-                <p className="mt-1.5 text-[13px] text-canvas/70">
-                  Grupo Ruralmente S.A.S. BIC · Escuchar · Cuidar · Transformar
-                </p>
-              </TextReveal>
-            </div>
-            <p className="hidden max-w-[240px] text-[12.5px] leading-relaxed text-canvas/60 md:block">
-              Acompañamiento psicosocial con presencia en fincas, empresas y territorios.
-            </p>
-          </div>
+            <Bell size={15} strokeWidth={1.9} aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-surface ${
+                alertaOffline ? 'bg-ochre' : 'bg-field'
+              }`}
+            />
+          </button>
+
+          {/* Ayuda */}
+          <button
+            type="button"
+            onClick={() => setMenuAbierto((m) => (m === 'help' ? null : 'help'))}
+            aria-label="Ayuda del observatorio"
+            aria-expanded={menuAbierto === 'help'}
+            className="btn-tactile flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface text-ink-soft hover:border-sage/40 hover:bg-panel hover:text-forest"
+          >
+            <HelpCircle size={15} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+
+          {/* Avatar institucional */}
+          <button
+            type="button"
+            onClick={() => onVistaChange?.('ajustes')}
+            title="Grupo Ruralmente S.A.S. BIC · Ajustes"
+            aria-label="Abrir ajustes"
+            className="btn-tactile flex h-8 w-8 items-center justify-center rounded-full bg-forest text-[11px] font-bold tracking-tight text-white shadow-card hover:bg-forest-hover"
+          >
+            GR
+          </button>
+
+          {/* Popover de estado / ayuda */}
+          <AnimatePresence>
+            {menuAbierto && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute right-0 top-10 z-50 w-[264px] rounded-2xl border border-line bg-surface p-3.5 shadow-modal"
+              >
+                {menuAbierto === 'notif' ? (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11px] font-bold text-ink">Estado del sistema</p>
+                      <span className="text-[9.5px] font-medium text-ink-faint">Tiempo real</span>
+                    </div>
+                    <div className="divide-y divide-line rounded-xl border border-line bg-panel/60 px-3">
+                      <div className="flex items-center justify-between py-2 text-[11px]">
+                        <span className="text-ink-soft">Base de datos</span>
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              dbConnected ? 'bg-field' : 'bg-ochre'
+                            }`}
+                          />
+                          {dbConnected ? 'En línea' : 'Sin conexión'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between py-2 text-[11px]">
+                        <span className="text-ink-soft">Canal WhatsApp</span>
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              whatsappConnected ? 'bg-field' : 'bg-ochre'
+                            }`}
+                          />
+                          {whatsappConnected ? 'Conectado' : 'Sin conexión'}
+                        </span>
+                      </div>
+                    </div>
+                    {!dbConnected && (
+                      <p className="text-[10px] leading-relaxed text-ink-faint">
+                        Sin conexión a base de datos los indicadores muestran ceros reales y los
+                        guardados responden HTTP 503.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold text-ink">Guía rápida</p>
+                    <p className="text-[10.5px] leading-relaxed text-ink-soft">
+                      Usa los botones <strong className="text-ink">?</strong> en cada indicador para
+                      leer qué mide y qué acción tomar si baja o sube.
+                    </p>
+                    <p className="text-[10px] leading-relaxed text-ink-faint">
+                      Herramienta de apoyo psicosocial — Grupo Ruralmente S.A.S. BIC. No reemplaza
+                      atención médica.
+                    </p>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
-    </>
+    </header>
   );
 }

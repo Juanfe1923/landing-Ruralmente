@@ -32,6 +32,7 @@ export default function InfoPopover({
   const [posicion, setPosicion] = useState(null);
   const buttonRef = useRef(null);
   const tooltipRef = useRef(null);
+  const wrapperRef = useRef(null);
   const id = useId();
 
   const calcularPosicion = useCallback(() => {
@@ -88,8 +89,21 @@ export default function InfoPopover({
     return () => window.removeEventListener('keydown', alPulsar);
   }, [abierto]);
 
+  // Cierra al tocar/click fuera (el tooltip vive en un portal, fuera del span).
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const alTocar = (e) => {
+      if (wrapperRef.current?.contains(e.target)) return;
+      if (tooltipRef.current?.contains(e.target)) return;
+      setAbierto(false);
+    };
+    document.addEventListener('pointerdown', alTocar);
+    return () => document.removeEventListener('pointerdown', alTocar);
+  }, [abierto]);
+
   return (
     <span
+      ref={wrapperRef}
       className="relative inline-flex"
       onMouseEnter={() => setAbierto(true)}
       onMouseLeave={() => setAbierto(false)}
@@ -100,10 +114,10 @@ export default function InfoPopover({
         aria-label={label}
         aria-describedby={id}
         aria-expanded={abierto}
-        onClick={() => setAbierto((v) => !v)}
+        onClick={() => setAbierto(true)}
         onFocus={() => setAbierto(true)}
         onBlur={() => setAbierto(false)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-ink-faint transition-colors duration-150 hover:text-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/40"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-ink-faint transition-colors duration-150 hover:text-sage focus:outline-none focus-visible:ring-2 focus-visible:ring-sage/40"
       >
         <CircleHelp size={13} strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -126,11 +140,11 @@ export default function InfoPopover({
                 width: posicion?.ancho ?? ANCHO_MAX,
                 visibility: posicion ? 'visible' : 'hidden',
               }}
-              className="pointer-events-none z-[9999] rounded-lg bg-ink px-3 py-2 text-left font-normal leading-snug text-canvas shadow-modal"
+              className="pointer-events-none z-[9999] rounded-lg border border-line bg-panel px-3 py-2 text-left font-normal leading-snug text-ink shadow-modal"
             >
               <span className="block text-[11.5px]">{text}</span>
               {accion && (
-                <span className="mt-1.5 block text-[11.5px] text-canvas/75">{accion}</span>
+                <span className="mt-1.5 block text-[11.5px] text-ink-soft">{accion}</span>
               )}
             </motion.span>
           )}

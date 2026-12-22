@@ -49,8 +49,9 @@ function formatearFecha(valor) {
 }
 
 const claseCampo =
-  'h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium text-ink outline-none transition-all duration-150 focus:border-sage focus:ring-2 focus:ring-sage/20';
-const claseLabel = 'text-[11px] font-semibold uppercase tracking-wider text-ink-soft';
+  'h-9 w-full rounded-lg border border-line bg-canvas px-2.5 text-[11.5px] text-ink outline-none transition-all duration-150 placeholder:text-ink-faint focus:border-sage focus:ring-2 focus:ring-sage/20';
+const claseLabel =
+  'text-[9px] font-semibold uppercase tracking-[0.07em] text-ink-faint';
 
 export default function SupportModal({ caso, onClose, onSaved, onToast }) {
   const [historial, setHistorial] = useState([]);
@@ -142,7 +143,7 @@ export default function SupportModal({ caso, onClose, onSaved, onToast }) {
           <div>
             <h2
               id="support-modal-title"
-              className="font-display text-[20px] font-semibold leading-tight text-ink"
+              className="text-[20px] font-semibold leading-tight tracking-tight text-ink"
             >
               Registrar acompañamiento
             </h2>
@@ -156,7 +157,7 @@ export default function SupportModal({ caso, onClose, onSaved, onToast }) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-sage-tint hover:text-forest"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-sage-tint hover:text-sage"
           >
             <X size={17} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -174,7 +175,7 @@ export default function SupportModal({ caso, onClose, onSaved, onToast }) {
                 {LABEL_EMOCIONAL[caso.estado_emocional] || caso.estado_emocional}
               </span>
             )}
-            <span className="inline-flex rounded-full border border-line bg-sage-tint px-2 py-0.5 text-[11.5px] font-semibold text-forest">
+            <span className="inline-flex rounded-full border border-line bg-sage-tint px-2 py-0.5 text-[9.5px] font-semibold text-sage">
               Gestión: {LABEL_GESTION[caso.estado_gestion] || caso.estado_gestion || 'Sin contactar'}
             </span>
             {caso.dimension_principal && (
@@ -295,7 +296,7 @@ export default function SupportModal({ caso, onClose, onSaved, onToast }) {
                   onChange={(e) => setNotas(e.target.value)}
                   rows="4"
                   placeholder="Registre lo conversado, acuerdos y ruta de cuidado…"
-                  className="w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-[13.5px] text-ink outline-none transition-all duration-150 placeholder:text-ink-faint focus:border-sage focus:ring-2 focus:ring-sage/20"
+                  className="w-full rounded-lg border border-line bg-canvas px-2.5 py-2 text-[11.5px] text-ink outline-none transition-all duration-150 placeholder:text-ink-faint focus:border-sage focus:ring-2 focus:ring-sage/20"
                 />
               </label>
             </div>
@@ -304,14 +305,14 @@ export default function SupportModal({ caso, onClose, onSaved, onToast }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-4 py-2.5 text-[13px] font-medium text-ink-soft transition-colors duration-150 hover:bg-sage-tint hover:text-forest"
+                className="rounded-lg px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-soft transition-colors duration-150 hover:bg-sage-tint hover:text-sage"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={guardando}
-                className="rounded-lg bg-forest px-4 py-2.5 text-[13px] font-semibold text-canvas transition-colors duration-150 hover:bg-forest-hover disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-sage px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-surface transition-colors duration-150 hover:bg-mint disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {guardando ? 'Guardando…' : 'Guardar gestión'}
               </button>

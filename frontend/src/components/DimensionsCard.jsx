@@ -1,50 +1,55 @@
 import { motion } from 'framer-motion';
 import AnimatedCounter from './AnimatedCounter.jsx';
 import InfoPopover from './InfoPopover.jsx';
-import { BarsSkeleton } from './Skeletons.jsx';
-import TextReveal from './TextReveal.jsx';
 
 /**
- * Dimensiones de salud mental evaluadas.
- * - Barra salvia `h-2` que se llena al aparecer (motion) y se intensifica
- *   al hover; fila con fondo panel suave al pasar el cursor.
- * - Pill de variación (delta) contra el periodo anterior (backend, dato
- *   real); sin comparación: "—".
- * - Icono Info por dimensión con una frase sencilla de qué mide.
- * - `loading`: skeleton con la misma forma. Sin datos: "Sin datos".
+ * Dimensiones psicosociales con barras horizontales segmentadas y valor
+ * alineado a la derecha. Delta real contra el periodo anterior ("—" sin dato).
  */
+
 const ETIQUETAS = [
   {
     clave: 'carga_mental',
-    label: 'Carga mental y estrés laboral',
+    label: 'Carga mental',
     ayuda: 'Mide qué tan pesada se siente la jornada entre la mente y el cuerpo.',
-    ayudaAccion: 'Si baja, revisa cargas y pausas; si sube, celebra lo que se está cuidando.',
+    accion: 'Si baja, revisa cargas y pausas; si sube, celebra lo que se está cuidando.',
   },
   {
     clave: 'agotamiento',
-    label: 'Agotamiento físico y emocional',
+    label: 'Agotamiento',
     ayuda: 'Refleja el cansancio físico y emocional acumulado en las últimas semanas.',
-    ayudaAccion: 'Si baja, prioriza descansos y rutas de cuidado para esas personas.',
+    accion: 'Si baja, prioriza descansos y rutas de cuidado para esas personas.',
   },
   {
     clave: 'descanso',
-    label: 'Calidad de descanso y sueño',
+    label: 'Descanso y sueño',
     ayuda: 'Mide qué tanto descansan las personas evaluadas en las últimas semanas.',
-    ayudaAccion: 'Si baja, conversa sobre rutinas de sueño y horarios de trabajo.',
+    accion: 'Si baja, conversa sobre rutinas de sueño y horarios de trabajo.',
   },
   {
     clave: 'clima_apoyo',
-    label: 'Clima y apoyo entre compañeros',
+    label: 'Clima y apoyo',
     ayuda: 'Cuenta si el equipo se siente acompañado y apoyado entre compañeros.',
-    ayudaAccion: 'Si baja, abre espacios de encuentro y reconocimiento entre compañeros.',
+    accion: 'Si baja, abre espacios de encuentro y reconocimiento entre compañeros.',
   },
   {
     clave: 'motivacion',
-    label: 'Motivación y sentido de propósito',
+    label: 'Motivación',
     ayuda: 'Muestra si las personas encuentran sentido en lo que hacen cada día.',
-    ayudaAccion: 'Si baja, conversa sobre lo que le da sentido a su trabajo hoy.',
+    accion: 'Si baja, conversa sobre lo que le da sentido a su trabajo hoy.',
   },
 ];
+
+const SEGMENTOS = 10;
+
+const nivel = (valor) => {
+  if (valor === null || valor === undefined) {
+    return { label: 'Sin datos', color: '#6B7D70', texto: 'text-ink-faint' };
+  }
+  if (valor >= 70) return { label: 'Alto', color: '#2E7D32', texto: 'text-ok-fg' };
+  if (valor >= 50) return { label: 'Medio', color: '#D98A1C', texto: 'text-warn-fg' };
+  return { label: 'Bajo', color: '#C62828', texto: 'text-alert-fg' };
+};
 
 function formatearDelta(delta) {
   if (delta === null || delta === undefined) return '—';
@@ -59,16 +64,16 @@ function formatearDelta(delta) {
   return texto;
 }
 
-function claseDelta(delta) {
-  if (delta === null || delta === undefined) return 'border-line bg-track text-ink-faint';
-  if (delta > 0) return 'border-ok-line bg-ok-bg text-ok-fg';
-  if (delta < 0) return 'border-warn-line bg-warn-bg text-warn-fg';
-  return 'border-line bg-track text-ink-soft';
-}
+const claseDelta = (delta) => {
+  if (delta === null || delta === undefined) return 'text-ink-faint';
+  if (delta > 0) return 'text-ok-fg';
+  if (delta < 0) return 'text-warn-fg';
+  return 'text-ink-soft';
+};
 
 export default function DimensionsCard({ dimensiones = [], loading = false }) {
   const filas = ETIQUETAS.map((base) => {
-    const dato = dimensiones.find((d) => d.clave === base.clave);
+    const dato = (dimensiones || []).find((d) => d.clave === base.clave);
     return {
       ...base,
       valor: dato ? dato.valor : null,
@@ -77,84 +82,99 @@ export default function DimensionsCard({ dimensiones = [], loading = false }) {
   });
 
   return (
-    <article className="card-alive rounded-xl border border-line bg-surface p-5 shadow-card">
-      <TextReveal replayKey={filas.map((f) => `${f.valor ?? '—'}/${f.delta ?? '—'}`).join('|')}>
-        <h2 className="text-[13px] font-semibold tracking-wide text-ink">
-          Dimensiones de salud mental evaluadas
+    <article
+      aria-label="Dimensiones psicosociales"
+      className="card-hover flex h-full flex-col rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
+    >
+      <div className="flex items-center gap-1.5">
+        <h2 className="font-display text-[14px] font-bold tracking-tight text-ink">
+          Dimensiones psicosociales
         </h2>
-      </TextReveal>
+        <InfoPopover
+          text="Son las cinco áreas que se evalúan en cada persona: carga mental, agotamiento, descanso, clima de apoyo y motivación."
+          accion="Compara las barras entre sí: la más baja pide una conversación o un ajuste primero."
+          label="Qué son las dimensiones psicosociales"
+          placement="bottom"
+        />
+        <span className="ml-auto rounded-full bg-panel px-2 py-0.5 text-[10px] font-semibold tabular-nums text-ink-faint">
+          05 áreas
+        </span>
+      </div>
 
       {loading ? (
-        <BarsSkeleton rows={5} />
+        <div className="mt-4 space-y-3.5" role="status" aria-label="Cargando dimensiones">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} aria-hidden="true" className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <div className="skeleton h-2.5 w-28 rounded" />
+                <div className="skeleton h-2.5 w-10 rounded" />
+              </div>
+              <div className="flex gap-1">
+                {Array.from({ length: SEGMENTOS }, (_, j) => (
+                  <div key={j} className="skeleton h-2 flex-1 rounded-sm" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
-        <div className="mt-4 space-y-1">
+        <div className="mt-3 flex flex-1 flex-col justify-between gap-2.5">
           {filas.map((f) => {
-            const ancho = f.valor === null || f.valor === undefined ? 0 : Math.min(100, f.valor);
             const sinDato = f.valor === null || f.valor === undefined;
+            const n = nivel(f.valor);
+            const llenos = sinDato
+              ? 0
+              : Math.round((Math.max(0, Math.min(100, Number(f.valor) || 0)) / 100) * SEGMENTOS);
+
             return (
-              <div
-                key={f.clave}
-                className="group -mx-2 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-panel/70"
-              >
-                <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                  <span className="flex items-center gap-1 text-[13.5px] font-medium text-ink">
-                    {f.label}
-                    <InfoPopover text={f.ayuda} accion={f.ayudaAccion} label={`Qué mide: ${f.label}`} />
+              <div key={f.clave}>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1 text-[11.5px] font-medium text-ink">
+                    <span className="truncate">{f.label}</span>
+                    <InfoPopover
+                      text={f.ayuda}
+                      accion={f.accion}
+                      label={`Qué mide: ${f.label}`}
+                      placement="bottom"
+                    />
                   </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={`inline-flex min-w-[42px] items-center justify-center rounded-full border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${claseDelta(
-                        sinDato ? null : f.delta
-                      )}`}
-                      title={
-                        f.delta === null || f.delta === undefined
-                          ? 'Sin periodo anterior para comparar'
-                          : 'Variación frente al periodo anterior'
-                      }
-                    >
-                      {sinDato ? '—' : formatearDelta(f.delta)}
+                  <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                    {!sinDato && (
+                      <span className={`text-[10px] font-medium ${claseDelta(f.delta)}`}>
+                        {formatearDelta(f.delta)}
+                      </span>
+                    )}
+                    <span className="w-8 text-right text-[12px] font-bold text-ink">
+                      {sinDato ? '—' : <AnimatedCounter value={f.valor} decimals={1} />}
                     </span>
-                    <span className="text-[13px] tabular-nums">
-                      {sinDato ? (
-                        <span className="font-medium text-ink-faint">Sin datos</span>
-                      ) : (
-                        <AnimatedCounter
-                          value={f.valor}
-                          decimals={1}
-                          className="font-semibold text-ink"
-                        />
-                      )}
-                    </span>
-                  </span>
+                  </div>
                 </div>
-                {/* La key por valor reinicia llenado + brillo al llegar datos nuevos */}
+
+                {/* Barra horizontal segmentada */}
                 <div
-                  key={`${f.clave}-${f.valor ?? 'sin-datos'}-${f.delta ?? ''}`}
-                  className="relative h-2 overflow-hidden rounded-full bg-track"
-                  role="progressbar"
-                  aria-valuenow={Math.round(ancho)}
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label={f.label}
+                  className="flex items-center gap-1"
+                  role="img"
+                  aria-label={`${f.label}: ${sinDato ? 'sin datos' : `${f.valor} sobre 100, nivel ${n.label}`}`}
                 >
-                  {/* Con 0 se muestra un tramo guía del 6% atenuado: Sin datos */}
-                  <motion.div
-                    className="h-full rounded-full bg-sage transition-colors duration-150 group-hover:bg-forest"
-                    initial={{ width: '0%' }}
-                    animate={
-                      ancho === 0
-                        ? { width: '6%', opacity: 0.25 }
-                        : { width: `${ancho}%`, opacity: 1 }
-                    }
-                    transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                    title={ancho === 0 ? 'Sin datos' : undefined}
-                  />
-                  {/* Recorrido de luz continuo, incluso sobre la guía en 0 */}
-                  <span
-                    aria-hidden="true"
-                    className="bar-shine ambient-anim pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-                  />
-                  {ancho === 0 && <span className="sr-only">Sin datos</span>}
+                  {Array.from({ length: SEGMENTOS }, (_, idx) => {
+                    const activo = !sinDato && idx < llenos;
+                    return (
+                      <motion.span
+                        key={idx}
+                        className="h-2 flex-1 rounded-sm"
+                        style={{
+                          backgroundColor: activo ? n.color : '#E9EFE9',
+                        }}
+                        initial={{ opacity: 0.45, scaleY: 0.7 }}
+                        animate={{ opacity: activo ? 1 : 0.75, scaleY: 1 }}
+                        transition={{
+                          duration: 0.28,
+                          delay: idx * 0.02,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             );
