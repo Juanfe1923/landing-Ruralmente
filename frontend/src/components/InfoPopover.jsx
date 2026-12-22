@@ -6,13 +6,18 @@ import { CircleHelp } from 'lucide-react';
  * Botón `?` discreto que abre un popover animado (scale + fade) con:
  * - `text`: explicación en lenguaje cotidiano, sin jerga técnica.
  * - `accion`: qué hacer si el indicador sube o baja (ejemplo práctico).
+ * - `placement`: 'top' (por defecto) o 'bottom' cuando el borde superior
+ *   del contenedor podría recortarlo.
+ * z-50 para quedar por encima de tarjetas y tablas.
  * Se abre al hover, foco o tap; se cierra al salir, perder foco o tap.
  */
 export default function InfoPopover({
   text,
   accion,
   label = 'Saber qué significa este dato',
+  placement = 'top',
 }) {
+  const esAbajo = placement === 'bottom';
   const [abierto, setAbierto] = useState(false);
   const id = useId();
 
@@ -43,7 +48,9 @@ export default function InfoPopover({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 2 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-52 -translate-x-1/2 rounded-lg bg-ink px-3 py-2 text-left font-normal leading-snug text-canvas shadow-modal"
+            className={`pointer-events-none absolute left-1/2 z-50 w-52 -translate-x-1/2 rounded-lg bg-ink px-3 py-2 text-left font-normal leading-snug text-canvas shadow-modal ${
+              esAbajo ? 'top-full mt-2' : 'bottom-full mb-2'
+            }`}
           >
             <span className="block text-[11.5px]">{text}</span>
             {accion && (

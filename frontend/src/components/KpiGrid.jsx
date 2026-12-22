@@ -210,18 +210,22 @@ export default function KpiGrid({ kpis, evolucion = [], loading = false }) {
         <StaggerItem key={c.titulo}>
         <motion.article
           whileHover={{ y: -4, scale: 1.01, transition: { duration: 0.2, ease: 'easeOut' } }}
-          className={`card-alive relative h-full overflow-hidden rounded-xl border border-line bg-surface px-5 py-4 shadow-card ${
+          className={`card-alive relative h-full rounded-xl border border-line bg-surface px-5 py-4 shadow-card ${
             c.acento && hayAlertas ? 'border-l-[3px] border-l-alert-fg bg-alert-bg/50' : ''
           }`}
         >
-          <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${c.franja}`} />
-          {/* Destello diagonal periódico (8s), desfasado por tarjeta */}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Decoración recortada aparte: la tarjeta ya no recorta el popover */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+          >
+            <span className={`absolute inset-x-0 top-0 h-[3px] ${c.franja}`} />
+            {/* Destello diagonal periódico (8s), desfasado por tarjeta */}
             <span
               className="sheen-sweep ambient-anim absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent"
               style={{ animationDelay: `${i * 2}s` }}
             />
-          </span>
+          </div>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <TextReveal delay={i * 0.035}>
@@ -237,7 +241,12 @@ export default function KpiGrid({ kpis, evolucion = [], loading = false }) {
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-alert-fg" />
                     </span>
                   )}
-                  <InfoPopover text={c.ayuda} accion={c.ayudaAccion} label={`Qué significa: ${c.titulo}`} />
+                  <InfoPopover
+                    text={c.ayuda}
+                    accion={c.ayudaAccion}
+                    label={`Qué significa: ${c.titulo}`}
+                    placement="bottom"
+                  />
                 </h3>
               </TextReveal>
               <p className="mt-2 font-display text-[32px] font-semibold leading-none tabular-nums text-ink">
