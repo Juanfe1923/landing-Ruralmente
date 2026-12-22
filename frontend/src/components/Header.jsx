@@ -1,3 +1,5 @@
+import { LayoutGroup, motion } from 'framer-motion';
+import TextReveal from './TextReveal.jsx';
 import TopBar from './TopBar.jsx';
 
 /**
@@ -37,6 +39,7 @@ export default function Header({ vista = 'general', onVistaChange, whatsappConne
 
           {/* Navegación principal: segmented control sobrio */}
           {onVistaChange && (
+            <LayoutGroup id="vistas-principales">
             <nav
               aria-label="Navegación principal"
               className="order-3 flex w-full rounded-lg bg-track p-1 sm:order-none sm:ml-2 sm:w-auto"
@@ -49,17 +52,24 @@ export default function Header({ vista = 'general', onVistaChange, whatsappConne
                     type="button"
                     aria-current={activo ? 'page' : undefined}
                     onClick={() => onVistaChange(v.valor)}
-                    className={`flex-1 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-all duration-150 sm:flex-none ${
-                      activo
-                        ? 'bg-surface text-forest shadow-sm'
-                        : 'text-ink-soft hover:text-ink'
+                    className={`relative flex-1 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 sm:flex-none ${
+                      activo ? 'text-forest' : 'text-ink-soft hover:text-ink'
                     }`}
                   >
-                    {v.label}
+                    {activo && (
+                      <motion.span
+                        layoutId="headerTabPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-md bg-surface shadow-sm"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{v.label}</span>
                   </button>
                 );
               })}
             </nav>
+            </LayoutGroup>
           )}
 
           {/* Estado: equipo + pill discreto */}
@@ -77,19 +87,40 @@ export default function Header({ vista = 'general', onVistaChange, whatsappConne
           Identidad, sin datos: nunca un bloque gigante. */}
       <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6">
         <div className="relative mt-6 overflow-hidden rounded-2xl bg-forest px-6 py-5 shadow-card">
+          {/* Tres capas ambientales continuas, decorativas y sin interacción:
+              halos orgánicos en contrafase + relieve topográfico en flujo
+              horizontal, más el pulso de horizonte en el borde inferior. */}
           <div
             aria-hidden="true"
-            className="topo-pattern-light pointer-events-none absolute inset-0 opacity-[0.05]"
+            className="aurora-halo-a ambient-anim pointer-events-none absolute -inset-x-8 -inset-y-6"
           />
+          <div
+            aria-hidden="true"
+            className="aurora-halo-b ambient-anim pointer-events-none absolute -inset-x-8 -inset-y-6"
+          />
+          <div
+            aria-hidden="true"
+            className="topo-pattern-light topo-stream ambient-anim pointer-events-none absolute -inset-y-2 -left-[6%] w-[112%] opacity-[0.05]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px overflow-hidden bg-canvas/10"
+          >
+            <span className="horizon-pulse-line ambient-anim block h-full w-1/3 bg-gradient-to-r from-transparent via-ochre/80 to-transparent" />
+          </div>
           <div className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
             <div>
               <span aria-hidden="true" className="block h-[2px] w-7 bg-ochre" />
-              <h1 className="mt-3 font-display text-[27px] font-semibold leading-[1.15] text-canvas sm:text-[30px]">
-                Observatorio de Salud Mental y Bienestar
-              </h1>
-              <p className="mt-1.5 text-[13px] text-canvas/70">
-                Grupo Ruralmente S.A.S. BIC · Escuchar · Cuidar · Transformar
-              </p>
+              <TextReveal>
+                <h1 className="mt-3 font-display text-[27px] font-semibold leading-[1.15] text-canvas sm:text-[30px]">
+                  Observatorio de Salud Mental y Bienestar
+                </h1>
+              </TextReveal>
+              <TextReveal delay={0.08}>
+                <p className="mt-1.5 text-[13px] text-canvas/70">
+                  Grupo Ruralmente S.A.S. BIC · Escuchar · Cuidar · Transformar
+                </p>
+              </TextReveal>
             </div>
             <p className="hidden max-w-[240px] text-[12.5px] leading-relaxed text-canvas/60 md:block">
               Acompañamiento psicosocial con presencia en fincas, empresas y territorios.

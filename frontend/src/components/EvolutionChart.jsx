@@ -1,4 +1,7 @@
 import { Sprout } from 'lucide-react';
+import AnimatedCounter from './AnimatedCounter.jsx';
+import { ChartSkeleton } from './Skeletons.jsx';
+import TextReveal from './TextReveal.jsx';
 import {
   Area,
   AreaChart,
@@ -18,7 +21,7 @@ import {
  */
 const SEMANAS = Array.from({ length: 8 }, (_, i) => `Sem ${i + 1}`);
 
-export default function EvolutionChart({ evolucion = [] }) {
+export default function EvolutionChart({ evolucion = [], loading = false }) {
   const datos = SEMANAS.map((semana, i) => {
     const fila = evolucion[i];
     return {
@@ -40,7 +43,7 @@ export default function EvolutionChart({ evolucion = [] }) {
     if (index === indiceUltimoPunto) {
       return (
         <g key={`punto-${index}`}>
-          <circle cx={cx} cy={cy} r="7" fill="#1E3524" opacity="0.12" />
+          <circle cx={cx} cy={cy} r="7" fill="#1E3524" className="evo-halo ambient-anim" />
           <circle cx={cx} cy={cy} r="4" fill="#1E3524" stroke="#FFFFFF" strokeWidth="1.5" />
         </g>
       );
@@ -49,18 +52,28 @@ export default function EvolutionChart({ evolucion = [] }) {
   };
 
   return (
-    <article className="rounded-xl border border-line bg-surface p-5 shadow-card transition-shadow duration-200 hover:shadow-lift">
+    <article className="card-alive rounded-xl border border-line bg-surface p-5 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold tracking-wide text-ink">
-          Evolución del bienestar mental{' '}
-          <span className="font-normal text-ink-faint">(Últimas 8 semanas)</span>
-        </h2>
+        <TextReveal replayKey={datos.map((d) => d.valor ?? '—').join('|')}>
+          <h2 className="text-[13px] font-semibold tracking-wide text-ink">
+            Evolución del bienestar mental{' '}
+            <span className="font-normal text-ink-faint">(Últimas 8 semanas)</span>
+          </h2>
+        </TextReveal>
         <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[12px] font-medium tabular-nums text-ink-soft">
-          {hayDatos ? `${ultimoValor} pts` : '0 pts'}
+          {hayDatos ? (
+            <>
+              <AnimatedCounter value={ultimoValor} decimals={Number.isInteger(ultimoValor) ? 0 : 1} /> pts
+            </>
+          ) : (
+            '0 pts'
+          )}
         </span>
       </div>
 
-      {hayDatos ? (
+      {loading ? (
+        <ChartSkeleton />
+      ) : hayDatos ? (
         <div className="mt-4 h-[218px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={datos} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
@@ -115,6 +128,9 @@ export default function EvolutionChart({ evolucion = [] }) {
                 connectNulls
                 dot={renderPunto}
                 activeDot={{ r: 4, fill: '#1E3524', strokeWidth: 0 }}
+                isAnimationActive={true}
+                animationDuration={1000}
+                animationEasing="ease-out"
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -126,6 +142,29 @@ export default function EvolutionChart({ evolucion = [] }) {
             <p className="px-4 text-center text-[13.5px] font-medium text-ink-soft">
               Sin evaluaciones para graficar
             </p>
+            <p className="max-w-[340px] px-4 text-center text-[12.5px] leading-relaxed text-ink-faint">
+              Cuando se completen evaluaciones, aquí verás cómo evoluciona el bienestar del equipo
+              semana a semana.
+            </p>
+            {/* Trazo guía animado (dashoffset deslizante): la serie aparecerá aquí */}
+            <svg
+              viewBox="0 0 260 40"
+              className="mt-1 h-10 w-64 max-w-full"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 28 C60 12 120 36 180 18 C210 10 240 24 256 20"
+                fill="none"
+                stroke="#4A6352"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeDasharray="5 6"
+                className="guide-dash ambient-anim"
+                opacity="0.45"
+              />
+              <circle cx="4" cy="28" r="2.5" fill="#4A6352" opacity="0.35" />
+              <circle cx="256" cy="20" r="2.5" fill="#4A6352" opacity="0.25" />
+            </svg>
           </div>
           <div className="mt-2.5 flex justify-between px-2 text-[11.5px] tabular-nums text-ink-faint">
             {SEMANAS.map((s) => (

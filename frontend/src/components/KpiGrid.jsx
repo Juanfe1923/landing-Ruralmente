@@ -1,11 +1,19 @@
+import { motion } from 'framer-motion';
+import AnimatedCounter from './AnimatedCounter.jsx';
+import InfoPopover from './InfoPopover.jsx';
+import { KpiGridSkeleton } from './Skeletons.jsx';
+import { StaggerGrid, StaggerItem } from './MotionPrimitives.jsx';
+import TextReveal from './TextReveal.jsx';
+
 /**
  * KPIs con presencia de producto vivo, sin datos quemados:
- * - Cifra grande en Fraunces + tabular-nums.
- * - Mini-visualización SOLO con datos reales de la API: sparkline de la
- *   evolución (personas = evaluaciones por semana; índice = puntaje por
- *   semana), medidor de alertas sobre personas escuchadas y arco de
- *   cobertura con/sin evaluaciones. Sin datos, trazo punteado tenue.
- * - Alertas de triaje: acento lateral izquierdo cuando hay alertas reales.
+ * - Cifra grande en Fraunces con count-up suave (~0.6s) desde la API.
+ * - Mini-visualización SOLO con datos reales: sparkline de la evolución
+ *   (se dibuja con pathLength), medidor de alertas y arco de cobertura.
+ *   Sin datos: trazo punteado tenue.
+ * - Cada título lleva un icono Info con una frase sencilla.
+ * - Alertas: acento lateral cuando hay alertas reales.
+ * - Mientras carga la primera vez: skeleton con la forma exacta.
  */
 
 /** Sparkline fino (SVG) desde una serie real; punteado si no hay >=2 puntos. */
@@ -24,20 +32,34 @@ function Sparkline({ values = [], stroke = '#4A6352' }) {
   const coords = puntos.map((v, i) => {
     const x = 2 + (i * 60) / (puntos.length - 1);
     const y = 20 - ((Number(v) - min) / rango) * 16;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+    return [x, y];
   });
-  const ultimo = coords[coords.length - 1].split(',').map(Number);
+  const d = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const ultimo = coords[coords.length - 1];
   return (
     <svg viewBox="0 0 64 24" className="h-6 w-16" aria-hidden="true">
-      <polyline
-        points={coords.join(' ')}
+      <motion.path
+        d={d}
         fill="none"
         stroke={stroke}
         strokeWidth="1.75"
         strokeLinejoin="round"
         strokeLinecap="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       />
-      <circle cx={ultimo[0]} cy={ultimo[1]} r="2.2" fill={stroke} stroke="#FFFFFF" strokeWidth="1" />
+      <motion.circle
+        cx={ultimo[0]}
+        cy={ultimo[1]}
+        r="2.2"
+        fill={stroke}
+        stroke="#FFFFFF"
+        strokeWidth="1"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.55, duration: 0.2 }}
+      />
     </svg>
   );
 }
@@ -75,7 +97,7 @@ function ArcGauge({ proporcion = 0, color = '#B8862D', sinDatos = false }) {
   );
 }
 
-/** Micro-medidor horizontal (proporción); punteado tenue sin base. */
+/** Micro-medidor horizontal (proporción) con llenado animado. */
 function MicroMeter({ proporcion = 0, color = '#8C2D2D' }) {
   const p = Math.max(0, Math.min(100, Number(proporcion) || 0));
   return (
@@ -87,15 +109,20 @@ function MicroMeter({ proporcion = 0, color = '#8C2D2D' }) {
       aria-valuemax="100"
       aria-label="Proporción de alertas sobre personas escuchadas"
     >
-      <div
-        className="bar-fill h-full rounded-full"
-        style={{ width: `${p}%`, backgroundColor: color }}
+      <motion.div
+        className="h-full rounded-full"
+        style={{ backgroundColor: color }}
+        initial={{ width: '0%' }}
+        animate={{ width: `${p}%` }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       />
     </div>
   );
 }
 
-export default function KpiGrid({ kpis, evolucion = [] }) {
+export default function KpiGrid({ kpis, evolucion = [], loading = false }) {
+  if (loading) return <KpiGridSkeleton />;
+
   const personas = kpis?.personasEscuchadas ?? 0;
   const indice = kpis?.indiceSaludMental ?? null;
   const alertas = kpis?.alertasTriaje ?? 0;
@@ -109,14 +136,24 @@ export default function KpiGrid({ kpis, evolucion = [] }) {
   const cards = [
     {
       titulo: 'Personas escuchadas',
-      valor: String(personas),
+      ayuda: 'Cuenta a las personas que han compartido cómo se sienten en el periodo elegido.',
+      ayudaAccion: 'Si baja, vale la pena acercarse a más fincas o territorios para escuchar a más personas.',
+      franja: 'bg-sage',
+      valor: <AnimatedCounter value={personas} />,
       detalle: <span className="text-ink-faint">personas evaluadas</span>,
       viz: <Sparkline values={evolucion.map((e) => e?.cantidad)} stroke="#4A6352" />,
       vizLabel: 'evaluaciones por semana',
     },
     {
       titulo: 'Índice de salud mental',
-      valor: indice === null ? '0 / 100' : `${indice} / 100`,
+      ayuda: 'Un resumen de 0 a 100 del bienestar del grupo: entre más alto, mejor se siente el equipo.',
+      ayudaAccion: 'Si sube, el equipo va mejor; si baja, conviene mirar qué dimensión está pesando más.',
+      franja: 'bg-forest',
+      valor: (
+        <>
+          <AnimatedCounter value={indice ?? 0} decimals={Number.isInteger(indice) || indice === null ? 0 : 1} /> / 100
+        </>
+      ),
       detalle:
         indice === null ? (
           <span className="inline-flex rounded-full border border-warn-line bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn-fg">
@@ -130,7 +167,10 @@ export default function KpiGrid({ kpis, evolucion = [] }) {
     },
     {
       titulo: 'Alertas de triaje emocional',
-      valor: String(alertas),
+      ayuda: 'Personas que necesitan atención prioritaria pronto, para no hacerlas esperar.',
+      ayudaAccion: 'Si sube, priorízalas en Acompañamiento Personalizado; si baja, el seguimiento está funcionando.',
+      franja: hayAlertas ? 'bg-alert-fg' : 'bg-line',
+      valor: <AnimatedCounter value={alertas} />,
       detalle: (
         <span className="text-ink-faint">
           personas en atención prioritaria
@@ -139,40 +179,67 @@ export default function KpiGrid({ kpis, evolucion = [] }) {
           )}
         </span>
       ),
-      viz:
-        personas > 0 ? (
-          <MicroMeter proporcion={proporcionAlertas} />
-        ) : (
-          <MicroMeter proporcion={0} />
-        ),
+      viz: <MicroMeter proporcion={proporcionAlertas} />,
       vizLabel: 'sobre personas escuchadas',
       acento: true,
     },
     {
       titulo: 'Cobertura territorial',
-      valor: `${cobertura.conEvaluaciones} / ${cobertura.total}`,
-      detalle: <span className="text-ink-faint">sedes con evaluaciones</span>,
-      viz: (
-        <ArcGauge proporcion={proporcionCobertura} sinDatos={cobertura.total === 0} />
+      ayuda: 'Muestra en cuántas fincas o territorios ya se ha llegado a escuchar.',
+      ayudaAccion: 'Si un territorio queda en cero, planea una visita o jornada de escucha allí.',
+      franja: 'bg-ochre',
+      valor: (
+        <>
+          <AnimatedCounter value={cobertura.conEvaluaciones} /> /{' '}
+          <AnimatedCounter value={cobertura.total} />
+        </>
       ),
+      detalle: <span className="text-ink-faint">sedes con evaluaciones</span>,
+      viz: <ArcGauge proporcion={proporcionCobertura} sinDatos={cobertura.total === 0} />,
       vizLabel: 'sedes alcanzadas',
     },
   ];
 
   return (
-    <section aria-label="Indicadores principales" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map((c) => (
-        <article
-          key={c.titulo}
-          className={`rounded-xl border border-line px-5 py-4 shadow-card transition-all duration-200 hover:-translate-y-px hover:shadow-lift ${
-            c.acento && hayAlertas ? 'border-l-[3px] border-l-alert-fg bg-alert-bg/50' : 'bg-surface'
+    <StaggerGrid
+      as="section"
+      aria-label="Indicadores principales"
+      className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+    >
+      {cards.map((c, i) => (
+        <StaggerItem key={c.titulo}>
+        <motion.article
+          whileHover={{ y: -4, scale: 1.01, transition: { duration: 0.2, ease: 'easeOut' } }}
+          className={`card-alive relative h-full overflow-hidden rounded-xl border border-line bg-surface px-5 py-4 shadow-card ${
+            c.acento && hayAlertas ? 'border-l-[3px] border-l-alert-fg bg-alert-bg/50' : ''
           }`}
         >
+          <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${c.franja}`} />
+          {/* Destello diagonal periódico (8s), desfasado por tarjeta */}
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <span
+              className="sheen-sweep ambient-anim absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent"
+              style={{ animationDelay: `${i * 2}s` }}
+            />
+          </span>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
-                {c.titulo}
-              </h3>
+              <TextReveal delay={i * 0.035}>
+                <h3 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
+                  {c.titulo}
+                  {c.acento && hayAlertas && (
+                    <span
+                      aria-hidden="true"
+                      title="Hay casos en atención prioritaria"
+                      className="relative flex h-1.5 w-1.5"
+                    >
+                      <span className="status-ping ambient-anim absolute inline-flex h-full w-full rounded-full bg-alert-fg/70" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-alert-fg" />
+                    </span>
+                  )}
+                  <InfoPopover text={c.ayuda} accion={c.ayudaAccion} label={`Qué significa: ${c.titulo}`} />
+                </h3>
+              </TextReveal>
               <p className="mt-2 font-display text-[32px] font-semibold leading-none tabular-nums text-ink">
                 {c.valor}
               </p>
@@ -183,8 +250,9 @@ export default function KpiGrid({ kpis, evolucion = [] }) {
             </div>
           </div>
           <div className="mt-2 text-[12.5px] leading-snug tabular-nums">{c.detalle}</div>
-        </article>
+        </motion.article>
+        </StaggerItem>
       ))}
-    </section>
+    </StaggerGrid>
   );
 }

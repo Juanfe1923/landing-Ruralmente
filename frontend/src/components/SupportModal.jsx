@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sprout, X } from 'lucide-react';
+import { ModalMotion } from './MotionPrimitives.jsx';
 import { createAcompanamiento, getHistorialAcompanamiento } from '../services/api.js';
 
 /**
@@ -51,7 +52,7 @@ const claseCampo =
   'h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium text-ink outline-none transition-all duration-150 focus:border-sage focus:ring-2 focus:ring-sage/20';
 const claseLabel = 'text-[11px] font-semibold uppercase tracking-wider text-ink-soft';
 
-export default function SupportModal({ caso, onClose, onSaved }) {
+export default function SupportModal({ caso, onClose, onSaved, onToast }) {
   const [historial, setHistorial] = useState([]);
   const [cargandoHistorial, setCargandoHistorial] = useState(true);
   const [canal, setCanal] = useState('whatsapp');
@@ -119,6 +120,11 @@ export default function SupportModal({ caso, onClose, onSaved }) {
           mensajeApi ||
             'No se pudo guardar la gestión: la base de datos no está configurada (error 503).'
         );
+        onToast?.(
+          'warn',
+          'Base de datos no conectada',
+          'La gestión no se guardó: aún no hay conexión a la base de datos (503).'
+        );
       } else if (mensajeApi) {
         setError(`No se pudo guardar la gestión: ${mensajeApi}`);
       } else {
@@ -130,19 +136,7 @@ export default function SupportModal({ caso, onClose, onSaved }) {
   };
 
   return (
-    <div
-      className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="support-modal-title"
-        className="modal-panel max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-t-2xl border border-line bg-surface shadow-modal sm:rounded-2xl"
-      >
+    <ModalMotion onClose={onClose} panelClassName="max-w-[640px]" labelledBy="support-modal-title">
         {/* Encabezado del modal */}
         <div className="sticky top-0 flex items-start justify-between gap-3 border-b border-line bg-surface px-5 py-4">
           <div>
@@ -324,7 +318,6 @@ export default function SupportModal({ caso, onClose, onSaved }) {
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </ModalMotion>
   );
 }

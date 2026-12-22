@@ -42,6 +42,8 @@
 body {
   @apply bg-canvas font-sans text-ink antialiased;
   text-rendering: optimizeLegibility;
+  /* Las capas ambientales decorativas nunca provocan scroll horizontal */
+  overflow-x: clip;
 }
 
 ::selection {
@@ -72,40 +74,284 @@ body {
   background-position: center;
 }
 
-/* Entrada sobria del modal (150–200ms, solo al abrir). */
-@keyframes modal-in {
+/*
+ * Shimmer cálido para skeletons (regla exacta del sistema de movimiento):
+ * degrada `#ece8df → #f7f5ef` en 1.4s ease-in-out infinito.
+ */
+@keyframes ruralShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-rural {
+  background: linear-gradient(90deg, #ece8df 25%, #f7f5ef 50%, #ece8df 75%);
+  background-size: 200% 100%;
+  animation: ruralShimmer 1.4s ease-in-out infinite;
+}
+
+/* Deriva lenta del patrón topográfico del header/hero (22s alternado). */
+@keyframes topoDrift {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(-18px, -10px, 0);
   }
 }
 
-@keyframes fade-in {
+.topo-drift {
+  animation: topoDrift 22s ease-in-out infinite alternate;
+}
+
+/* Flujo horizontal continuo del relieve (28s linear, sin alternate). */
+@keyframes topoStream {
   from {
-    opacity: 0;
+    transform: translate3d(0, 0, 0);
   }
   to {
+    transform: translate3d(-36px, 0, 0);
+  }
+}
+
+.topo-stream {
+  animation: topoStream 28s linear infinite;
+  will-change: transform;
+}
+
+/* Halos orgánicos del hero: dos manchas que derivan en contrafase. */
+@keyframes auroraFloatA {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(28px, -12px, 0) scale(1.14);
+  }
+}
+
+@keyframes auroraFloatB {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-32px, 12px, 0) scale(0.96);
+  }
+}
+
+.aurora-halo-a {
+  background: radial-gradient(560px 220px at 18% 22%, rgba(74, 99, 82, 0.22), transparent 62%);
+  filter: blur(10px);
+  animation: auroraFloatA 11s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.aurora-halo-b {
+  background: radial-gradient(500px 200px at 86% 88%, rgba(184, 134, 45, 0.16), transparent 58%);
+  filter: blur(10px);
+  animation: auroraFloatB 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Línea de horizonte: un destello recorre el borde inferior cada 6s. */
+@keyframes horizonSlide {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(340%);
+    opacity: 0;
+  }
+}
+
+.horizon-pulse-line {
+  animation: horizonSlide 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/*
+ * Resplandor orgánico del hero: manchas suaves salvia/ocre que derivan
+ * en escala + traslación (14s alternado) sobre la franja verde bosque.
+ */
+@keyframes auroraDrift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-24px, 10px, 0) scale(1.08);
+  }
+}
+
+.aurora-layer {
+  background:
+    radial-gradient(620px 230px at 16% 18%, rgba(74, 99, 82, 0.22), transparent 62%),
+    radial-gradient(540px 210px at 88% 92%, rgba(184, 134, 45, 0.16), transparent 58%);
+  animation: auroraDrift 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Guía punteada deslizante (stroke-dashoffset continuo, 4s). */
+@keyframes dashSlide {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.guide-dash {
+  animation: dashSlide 4s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+/* Recorrido de luz continuo sobre barras y tramo guía (2.6s linear). */
+@keyframes barSweep {
+  from {
+    transform: translateX(-160%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.bar-shine {
+  animation: barSweep 2.6s linear infinite;
+  will-change: transform;
+}
+
+/* Destello diagonal periódico de las tarjetas KPI (ciclo de 8s). */
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-180%) skewX(-12deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  42% {
+    transform: translateX(340%) skewX(-12deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(340%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+.sheen-sweep {
+  animation: sheenSweep 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Halo expansivo del último punto de la evolución. */
+@keyframes evoPulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.evo-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: evoPulse 2.4s ease-out infinite;
+}
+
+/* Rail de Atención Prioritaria: respiración suave de opacidad (3.2s). */
+@keyframes railBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
     opacity: 1;
   }
 }
 
-.modal-overlay {
-  animation: fade-in 0.18s ease-out both;
+.rail-breathe {
+  animation: railBreathe 3.2s ease-in-out infinite;
 }
 
-.modal-panel {
-  animation: modal-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Control de intensidad "Calmo": pausa las animaciones ambientales extra. */
+.ritmo-calmo .ambient-anim {
+  animation-play-state: paused !important;
+}
+
+/* Anillo sutil del punto de estado (WhatsApp/DB): escala y se desvanece. */
+@keyframes statusPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.status-ping {
+  animation: statusPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Tarjetas vivas: elevación mínima y borde apenas más presente al hover. */
+.card-alive {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.card-alive:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -12px rgba(30, 53, 36, 0.16);
+  border-color: #c8c2b4;
+}
+
+/* Botones táctiles: respuesta inmediata al pulsar (scale 0.96). */
+.btn-tactile {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease;
+}
+
+.btn-tactile:active {
+  transform: scale(0.96);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bar-fill,
-  .modal-overlay,
-  .modal-panel {
+  .skeleton-rural,
+  .topo-drift,
+  .topo-stream,
+  .aurora-layer,
+  .aurora-halo-a,
+  .aurora-halo-b,
+  .horizon-pulse-line,
+  .guide-dash,
+  .bar-shine,
+  .sheen-sweep,
+  .evo-halo,
+  .rail-breathe,
+  .status-ping,
+  .card-alive,
+  .btn-tactile {
     animation: none;
     transition: none;
+  }
+
+  .card-alive:hover,
+  .btn-tactile:active {
+    transform: none;
   }
 }

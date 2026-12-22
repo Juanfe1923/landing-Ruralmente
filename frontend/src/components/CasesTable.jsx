@@ -1,4 +1,6 @@
 import { ClipboardList, Search } from 'lucide-react';
+import { TableRowsSkeleton } from './Skeletons.jsx';
+import TextReveal from './TextReveal.jsx';
 
 /**
  * Tabla inferior: seguimiento de casos y rutas de cuidado (anonimizado).
@@ -26,14 +28,16 @@ function claseRailNivel(nivel) {
   return 'bg-line';
 }
 
-export default function CasesTable({ casos = [], q, onQChange }) {
+export default function CasesTable({ casos = [], q, onQChange, loading = false }) {
   return (
     <article className="mt-4 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5">
-        <h2 className="text-[13px] font-semibold tracking-wide text-ink">
-          Seguimiento de casos y rutas de cuidado{' '}
-          <span className="font-normal text-ink-faint">(Anonimizado)</span>
-        </h2>
+        <TextReveal replayKey={casos.length}>
+          <h2 className="text-[13px] font-semibold tracking-wide text-ink">
+            Seguimiento de casos y rutas de cuidado{' '}
+            <span className="font-normal text-ink-faint">(Anonimizado)</span>
+          </h2>
+        </TextReveal>
         <label className="relative">
           <span className="sr-only">Buscar código o sede</span>
           <Search
@@ -64,7 +68,9 @@ export default function CasesTable({ casos = [], q, onQChange }) {
             </tr>
           </thead>
           <tbody className="border-t border-line">
-            {casos.length === 0 ? (
+            {loading ? (
+              <TableRowsSkeleton rows={4} cols={5} />
+            ) : casos.length === 0 ? (
               <tr>
                 <td colSpan="5" className="px-5 py-12">
                   <div className="flex flex-col items-center gap-2.5">
@@ -76,6 +82,10 @@ export default function CasesTable({ casos = [], q, onQChange }) {
                     />
                     <p className="text-center text-[13.5px] font-medium text-ink-soft">
                       0 casos para mostrar
+                    </p>
+                    <p className="max-w-[360px] text-center text-[12.5px] leading-relaxed text-ink-faint">
+                      Cuando el equipo registre rutas de cuidado, aparecerán en esta lista para hacerles
+                      seguimiento.
                     </p>
                   </div>
                 </td>

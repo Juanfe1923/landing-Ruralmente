@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react';
+import { LayoutGroup, motion } from 'framer-motion';
 
 /**
  * Barra de acciones y filtros del Observatorio.
@@ -55,6 +56,7 @@ export default function FiltersBar({
     <section aria-label="Filtros del observatorio" className="mt-6">
       {/* Segmented de foco + acción de reporte */}
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <LayoutGroup id="foco-observatorio">
         <div
           className="flex max-w-full rounded-lg bg-track p-1"
           role="tablist"
@@ -69,21 +71,30 @@ export default function FiltersBar({
                 role="tab"
                 aria-selected={activo}
                 onClick={() => onFocoChange(f.valor)}
-                className={`rounded-md px-3.5 py-1.5 text-left text-[12.5px] font-medium leading-snug transition-all duration-150 ${
-                  activo ? 'bg-surface text-forest shadow-sm' : 'text-ink-soft hover:text-ink'
+                className={`relative rounded-md px-3.5 py-1.5 text-left text-[12.5px] font-medium leading-snug transition-colors duration-150 ${
+                  activo ? 'text-forest' : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                {f.label}
+                {activo && (
+                  <motion.span
+                    layoutId="filterTabPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-md bg-surface shadow-sm"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{f.label}</span>
               </button>
             );
           })}
         </div>
+        </LayoutGroup>
 
         <button
           type="button"
           onClick={onExport}
           disabled={exporting}
-          className="inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-[13px] font-semibold text-canvas transition-all duration-150 hover:-translate-y-px hover:bg-forest-hover hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-tactile inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-[13px] font-semibold text-canvas hover:-translate-y-px hover:bg-forest-hover hover:shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Download size={15} strokeWidth={1.75} aria-hidden="true" />
           {exporting ? 'Generando PDF…' : 'Exportar reporte PDF'}

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HeartHandshake, Mail, MessageCircle, NotebookPen, Phone, Search } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getPriorizacion } from '../services/api.js';
+import AnimatedCounter from './AnimatedCounter.jsx';
+import { SupportKpiSkeleton, TableRowsSkeleton } from './Skeletons.jsx';
+import { ToastStack, useToasts } from './ToastStack.jsx';
 import SupportModal from './SupportModal.jsx';
+import TextReveal from './TextReveal.jsx';
 
 /**
  * Sección "Acompañamiento Personalizado".
@@ -80,11 +85,6 @@ function formatearFecha(valor) {
   return fecha.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-function textoPersonas(n) {
-  const numero = Number(n) || 0;
-  return `${numero} ${numero === 1 ? 'persona' : 'personas'}`;
-}
-
 const claseSelect =
   'h-9 rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium text-ink outline-none transition-all duration-150 focus:border-sage focus:ring-2 focus:ring-sage/20';
 const claseLabelFiltro = 'text-[11px] font-semibold uppercase tracking-wider text-ink-soft';
@@ -108,6 +108,10 @@ export default function PersonalizedSupport() {
   const [datos, setDatos] = useState(VACIO);
   const [recargas, setRecargas] = useState(0);
   const [casoSeleccionado, setCasoSeleccionado] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [haCargado, setHaCargado] = useState(false);
+  const { toasts, push: pushToast, dismiss: dismissToast } = useToasts();
+  const primeraCarga = cargando && !haCargado;
 
   // Debounce del buscador (300ms).
   useEffect(() => {
@@ -116,6 +120,7 @@ export default function PersonalizedSupport() {
   }, [q]);
 
   const cargar = useCallback(async () => {
+    setCargando(true);
     try {
       const r = await getPriorizacion({
         q: qBusqueda || undefined,
@@ -127,6 +132,9 @@ export default function PersonalizedSupport() {
       setDatos({ ...VACIO, ...r.data, kpis: { ...VACIO.kpis, ...(r.data?.kpis || {}) } });
     } catch {
       setDatos(VACIO);
+    } finally {
+      setCargando(false);
+      setHaCargado(true);
     }
   }, [qBusqueda, estadoEmocional, estadoGestion, sede, orden]);
 
@@ -137,19 +145,19 @@ export default function PersonalizedSupport() {
   const kpis = [
     {
       titulo: 'Atención prioritaria',
-      valor: textoPersonas(datos.kpis.atencionPrioritaria),
+      numero: datos.kpis.atencionPrioritaria,
       clases: 'border-alert-line bg-alert-bg',
       tituloClase: 'text-alert-fg',
     },
     {
       titulo: 'Seguimiento preventivo',
-      valor: textoPersonas(datos.kpis.seguimientoPreventivo),
+      numero: datos.kpis.seguimientoPreventivo,
       clases: 'border-warn-line bg-warn-bg',
       tituloClase: 'text-warn-fg',
     },
     {
       titulo: 'En acompañamiento activo',
-      valor: textoPersonas(datos.kpis.enAcompanamientoActivo),
+      numero: datos.kpis.enAcompanamientoActivo,
       clases: 'border-ok-line bg-ok-bg',
       tituloClase: 'text-ok-fg',
     },
@@ -159,26 +167,45 @@ export default function PersonalizedSupport() {
     <section aria-label="Acompañamiento Personalizado" className="pt-5">
       {/* Encabezado de la sección */}
       <span aria-hidden="true" className="block h-[2px] w-7 bg-ochre" />
-      <h2 className="mt-3 font-display text-[26px] font-semibold leading-tight text-ink">
-        Acompañamiento Personalizado
-      </h2>
-      <p className="mt-1.5 text-[13.5px] text-ink-soft">
-        Priorización de casos y gestión directa del equipo psicosocial
-      </p>
+      <TextReveal>
+        <h2 className="mt-3 font-display text-[26px] font-semibold leading-tight text-ink">
+          Acompañamiento Personalizado
+        </h2>
+      </TextReveal>
+      <TextReveal delay={0.08}>
+        <p className="mt-1.5 text-[13.5px] text-ink-soft">
+          Priorización de casos y gestión directa del equipo psicosocial
+        </p>
+      </TextReveal>
 
-      {/* KPIs de resumen rápido */}
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {kpis.map((k) => (
-          <article key={k.titulo} className={`rounded-xl border px-5 py-4 shadow-card transition-all duration-200 hover:-translate-y-px hover:shadow-lift ${k.clases}`}>
-            <h3 className={`text-[11px] font-semibold uppercase tracking-wider ${k.tituloClase}`}>
-              {k.titulo}
-            </h3>
-            <p className="mt-2 font-display text-[26px] font-semibold leading-none tabular-nums text-ink">
-              {k.valor}
-            </p>
-          </article>
-        ))}
-      </div>
+      {/* KPIs de resumen rápido (skeleton en la primera carga) */}
+      {primeraCarga ? (
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3" role="status" aria-label="Cargando resumen">
+          <SupportKpiSkeleton />
+          <SupportKpiSkeleton />
+          <SupportKpiSkeleton />
+        </div>
+      ) : (
+        <div
+          className={`mt-5 grid grid-cols-1 gap-3 transition-opacity duration-200 sm:grid-cols-3 ${
+            cargando ? 'opacity-60' : 'opacity-100'
+          }`}
+        >
+          {kpis.map((k) => (
+            <article key={k.titulo} className={`card-alive rounded-xl border px-5 py-4 shadow-card ${k.clases}`}>
+              <h3 className={`text-[11px] font-semibold uppercase tracking-wider ${k.tituloClase}`}>
+                {k.titulo}
+              </h3>
+              <p className="mt-2 font-display text-[26px] font-semibold leading-none tabular-nums text-ink">
+                <AnimatedCounter value={k.numero} />{' '}
+                <span className="font-sans text-[14px] font-medium text-ink-soft">
+                  {Number(k.numero) === 1 ? 'persona' : 'personas'}
+                </span>
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
 
       {/* Barra de filtros de priorización */}
       <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3 rounded-xl border border-line bg-panel px-4 py-3.5 shadow-card">
@@ -265,7 +292,11 @@ export default function PersonalizedSupport() {
       </div>
 
       {/* Tabla / lista de priorización */}
-      <article className="mt-4 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <article
+        className={`mt-4 overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-all duration-200 hover:shadow-lift ${
+          cargando && haCargado ? 'opacity-60' : 'opacity-100'
+        }`}
+      >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] border-t border-line text-left">
             <thead>
@@ -280,7 +311,9 @@ export default function PersonalizedSupport() {
               </tr>
             </thead>
             <tbody className="border-t border-line">
-              {datos.casos.length === 0 ? (
+              {primeraCarga ? (
+                <TableRowsSkeleton rows={4} cols={7} />
+              ) : datos.casos.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="px-5 py-12">
                     <div className="flex flex-col items-center gap-2.5">
@@ -296,19 +329,32 @@ export default function PersonalizedSupport() {
                       <p className="text-[12.5px] tabular-nums text-ink-faint">
                         0 personas para priorizar
                       </p>
+                      <p className="max-w-[360px] text-center text-[12.5px] leading-relaxed text-ink-faint">
+                        Cuando el equipo registre acompañamientos, aquí verás a quién atender primero.
+                      </p>
                     </div>
                   </td>
                 </tr>
               ) : (
-                datos.casos.map((c) => (
-                  <tr
+                <AnimatePresence initial={false}>
+                {datos.casos.map((c, i) => (
+                  <motion.tr
                     key={c.id}
-                    className="border-t border-line/70 text-[13.5px] text-ink transition-colors duration-150 hover:bg-canvas/70"
+                    layout
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                    className="card-alive group border-t border-line/70 text-[13.5px] text-ink hover:bg-panel/80"
                   >
                     <td className="relative px-5 py-3.5">
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-y-0 left-0 w-[3px] ${claseRail(c.estado_emocional)}`}
+                        className={`absolute inset-y-0 left-0 w-1 transition-all duration-150 group-hover:w-[6px] group-hover:brightness-125 ${claseRail(c.estado_emocional)} ${
+                          c.estado_emocional === 'atencion_prioritaria'
+                            ? 'rail-breathe ambient-anim'
+                            : ''
+                        }`}
                       />
                       <span className="font-semibold">{c.nombre || c.codigo_anonimo}</span>
                       {c.nombre && (
@@ -332,10 +378,14 @@ export default function PersonalizedSupport() {
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-[11.5px] font-semibold ${claseGestion(
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11.5px] font-semibold ${claseGestion(
                           c.estado_gestion
                         )}`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className="ambient-anim h-1.5 w-1.5 rounded-full bg-current opacity-70 motion-safe:animate-pulse"
+                        />
                         {LABEL_GESTION[c.estado_gestion] || c.estado_gestion || 'Sin contactar'}
                       </span>
                     </td>
@@ -359,7 +409,7 @@ export default function PersonalizedSupport() {
                         <button
                           type="button"
                           onClick={() => setCasoSeleccionado(c)}
-                          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-semibold text-forest transition-all duration-150 hover:-translate-y-px hover:bg-sage-tint hover:shadow-lift"
+                          className="btn-tactile inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-semibold text-forest hover:-translate-y-px hover:bg-sage-tint hover:shadow-lift"
                         >
                           <NotebookPen size={14} strokeWidth={1.75} aria-hidden="true" />
                           Gestionar
@@ -370,14 +420,14 @@ export default function PersonalizedSupport() {
                               href={`https://wa.me/${String(c.telefono).replace(/[^0-9]/g, '')}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft transition-all duration-150 hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
+                              className="btn-tactile inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
                             >
                               <MessageCircle size={14} strokeWidth={1.75} aria-hidden="true" />
                               WhatsApp
                             </a>
                             <a
                               href={`tel:${String(c.telefono).replace(/\s+/g, '')}`}
-                              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft transition-all duration-150 hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
+                              className="btn-tactile inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
                             >
                               <Phone size={14} strokeWidth={1.75} aria-hidden="true" />
                               Llamar
@@ -387,7 +437,7 @@ export default function PersonalizedSupport() {
                         {c.correo && (
                           <a
                             href={`mailto:${c.correo}`}
-                            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft transition-all duration-150 hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
+                            className="btn-tactile inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-soft hover:-translate-y-px hover:bg-sage-tint hover:text-forest hover:shadow-lift"
                           >
                             <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
                             Correo
@@ -395,24 +445,35 @@ export default function PersonalizedSupport() {
                         )}
                       </div>
                     </td>
-                  </tr>
-                ))
+                  </motion.tr>
+                ))}
+                </AnimatePresence>
               )}
             </tbody>
           </table>
         </div>
       </article>
 
-      {casoSeleccionado && (
-        <SupportModal
-          caso={casoSeleccionado}
-          onClose={() => setCasoSeleccionado(null)}
-          onSaved={() => {
-            setCasoSeleccionado(null);
-            setRecargas((n) => n + 1);
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {casoSeleccionado && (
+          <SupportModal
+            caso={casoSeleccionado}
+            onClose={() => setCasoSeleccionado(null)}
+            onToast={pushToast}
+            onSaved={() => {
+              setCasoSeleccionado(null);
+              setRecargas((n) => n + 1);
+              pushToast(
+                'success',
+                'Gestión registrada',
+                'El acompañamiento quedó guardado y la lista se actualizó.'
+              );
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      <ToastStack items={toasts} onDismiss={dismissToast} />
     </section>
   );
 }

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { ViewTransition } from './components/MotionPrimitives.jsx';
 import Header from './components/Header.jsx';
 import FiltersBar from './components/FiltersBar.jsx';
 import KpiGrid from './components/KpiGrid.jsx';
@@ -9,6 +11,7 @@ import TerritoryCompare from './components/TerritoryCompare.jsx';
 import CasesTable from './components/CasesTable.jsx';
 import PersonalizedSupport from './components/PersonalizedSupport.jsx';
 import Footer from './components/Footer.jsx';
+import { ToastStack, useToasts } from './components/ToastStack.jsx';
 import { getCasos, getHealth, getReporte, getSummary } from './services/api.js';
 import { exportReportePdf } from './utils/exportPdf.js';
 
@@ -46,6 +49,15 @@ export default function App() {
   const [resumen, setResumen] = useState(RESUMEN_VACIO);
   const [casos, setCasos] = useState([]);
   const [exporting, setExporting] = useState(false);
+  // Ritmo ambiental: 'normal' (capas continuas activas) | 'calmo' (pausadas).
+  const [ritmo, setRitmo] = useState('normal');
+  const reducirMovimiento = useReducedMotion();
+  // Carga: skeleton solo en la primera pasada; luego opacidad de refresco.
+  const [cargandoResumen, setCargandoResumen] = useState(true);
+  const [haCargadoResumen, setHaCargadoResumen] = useState(false);
+  const [cargandoCasos, setCargandoCasos] = useState(true);
+  const [haCargadoCasos, setHaCargadoCasos] = useState(false);
+  const { toasts, push: pushToast, dismiss: dismissToast } = useToasts();
   const montadoRef = useRef(true);
 
   useEffect(() => {
@@ -87,12 +99,19 @@ export default function App() {
   useEffect(() => {
     if (vista !== 'general') return undefined;
     let cancelado = false;
+    setCargandoResumen(true);
     getSummary({ foco, periodo, sede, estado_emocional: estadoEmocional })
       .then((r) => {
         if (!cancelado) setResumen({ ...RESUMEN_VACIO, ...r.data });
       })
       .catch(() => {
         if (!cancelado) setResumen(RESUMEN_VACIO);
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setCargandoResumen(false);
+          setHaCargadoResumen(true);
+        }
       });
     return () => {
       cancelado = true;
@@ -103,6 +122,7 @@ export default function App() {
   useEffect(() => {
     if (vista !== 'general') return undefined;
     let cancelado = false;
+    setCargandoCasos(true);
     getCasos({
       q: qBusqueda || undefined,
       foco,
@@ -115,6 +135,12 @@ export default function App() {
       })
       .catch(() => {
         if (!cancelado) setCasos([]);
+      })
+      .finally(() => {
+        if (!cancelado) {
+          setCargandoCasos(false);
+          setHaCargadoCasos(true);
+        }
       });
     return () => {
       cancelado = true;
@@ -139,6 +165,11 @@ export default function App() {
     try {
       const { data } = await getReporte(filtros);
       exportReportePdf(data);
+      pushToast(
+        'success',
+        'Reporte exportado',
+        'El PDF se generó con los filtros actuales.'
+      );
     } catch {
       // Sin API disponible se exporta igualmente el estado actual (vacíos).
       exportReportePdf({
@@ -147,54 +178,133 @@ export default function App() {
         resumen,
         casos,
       });
+      pushToast(
+        'warn',
+        'Reporte generado con la vista actual',
+        'No fue posible contactar el servidor; se exportaron los datos visibles.'
+      );
     } finally {
       if (montadoRef.current) setExporting(false);
     }
-  }, [exporting, filtrosActuales, resumen, casos]);
+  }, [exporting, filtrosActuales, resumen, casos, pushToast]);
 
   const whatsappConnected = Boolean(health?.whatsapp?.connected);
 
+  // Primera carga = skeletons; recargas posteriores solo atenúan (sin parpadeo).
+  const primeraCargaResumen = cargandoResumen && !haCargadoResumen;
+  const primeraCargaCasos = cargandoCasos && !haCargadoCasos;
+  const refrescando =
+    (cargandoResumen && haCargadoResumen) || (cargandoCasos && haCargadoCasos);
+  const peticionActiva = cargandoResumen || cargandoCasos;
+
+  // Entrada escalonada de bloques (solo al montar la vista general).
+  const entrada = (delay) => ({
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.25, delay, ease: 'easeOut' },
+  });
+
   return (
-    <div className="min-h-screen">
-      <Header vista={vista} onVistaChange={setVista} whatsappConnected={whatsappConnected} />
-
-      <main className="mx-auto w-full max-w-[1280px] px-4 sm:px-6">
-        {vista === 'acompanamiento' ? (
-          <PersonalizedSupport />
-        ) : (
-          <>
-            <FiltersBar
-              foco={foco}
-              onFocoChange={handleFoco}
-              periodo={periodo}
-              onPeriodoChange={setPeriodo}
-              sede={sede}
-              onSedeChange={setSede}
-              sedes={resumen.sedes || []}
-              estadoEmocional={estadoEmocional}
-              onEstadoChange={setEstadoEmocional}
-              onExport={handleExport}
-              exporting={exporting}
-            />
-
-            <KpiGrid kpis={resumen.kpis} evolucion={resumen.evolucion || []} />
-
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <SemaphoreCard distribucion={resumen.distribucion} />
-              <DimensionsCard dimensiones={resumen.dimensiones} />
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <EvolutionChart evolucion={resumen.evolucion} />
-              <TerritoryCompare comparativa={resumen.comparativa} />
-            </div>
-
-            <CasesTable casos={casos} q={q} onQChange={setQ} />
-          </>
+    <MotionConfig reducedMotion="user">
+      <div className={`min-h-screen ${ritmo === 'calmo' ? 'ritmo-calmo' : ''}`}>
+        {/* Barra superior fina (2px): indicador de petición activa */}
+        {peticionActiva && (
+          <div
+            className="fixed inset-x-0 top-0 z-[60] h-[2px] overflow-hidden"
+            role="progressbar"
+            aria-label="Cargando datos"
+            aria-busy="true"
+          >
+            {reducirMovimiento ? (
+              <div className="h-full w-2/5 bg-ochre" />
+            ) : (
+              <motion.div
+                className="h-full w-2/5 bg-ochre"
+                initial={{ x: '-110%' }}
+                animate={{ x: '260%' }}
+                transition={{ duration: 1.1, ease: 'easeInOut', repeat: Infinity }}
+              />
+            )}
+          </div>
         )}
 
-        <Footer />
-      </main>
-    </div>
+        <Header vista={vista} onVistaChange={setVista} whatsappConnected={whatsappConnected} />
+
+        <main className="mx-auto w-full max-w-[1280px] px-4 sm:px-6">
+          <AnimatePresence mode="wait">
+            <ViewTransition key={vista} viewKey={vista}>
+              {vista === 'acompanamiento' ? (
+                <PersonalizedSupport />
+              ) : (
+                <>
+                  <FiltersBar
+                    foco={foco}
+                    onFocoChange={handleFoco}
+                    periodo={periodo}
+                    onPeriodoChange={setPeriodo}
+                    sede={sede}
+                    onSedeChange={setSede}
+                    sedes={resumen.sedes || []}
+                    estadoEmocional={estadoEmocional}
+                    onEstadoChange={setEstadoEmocional}
+                    onExport={handleExport}
+                    exporting={exporting}
+                  />
+
+                  <div
+                    className={`transition-opacity duration-200 ${
+                      refrescando ? 'opacity-60' : 'opacity-100'
+                    }`}
+                  >
+                    <motion.div {...entrada(0)}>
+                      <KpiGrid
+                        kpis={resumen.kpis}
+                        evolucion={resumen.evolucion || []}
+                        loading={primeraCargaResumen}
+                      />
+                    </motion.div>
+
+                    <motion.div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2" {...entrada(0.05)}>
+                      <SemaphoreCard
+                        distribucion={resumen.distribucion}
+                        loading={primeraCargaResumen}
+                      />
+                      <DimensionsCard
+                        dimensiones={resumen.dimensiones}
+                        loading={primeraCargaResumen}
+                      />
+                    </motion.div>
+
+                    <motion.div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2" {...entrada(0.1)}>
+                      <EvolutionChart
+                        evolucion={resumen.evolucion}
+                        loading={primeraCargaResumen}
+                      />
+                      <TerritoryCompare
+                        comparativa={resumen.comparativa}
+                        loading={primeraCargaResumen}
+                      />
+                    </motion.div>
+
+                    <motion.div {...entrada(0.15)}>
+                      <CasesTable
+                        casos={casos}
+                        q={q}
+                        onQChange={setQ}
+                        loading={primeraCargaCasos}
+                      />
+                    </motion.div>
+                  </div>
+                </>
+              )}
+            </ViewTransition>
+          </AnimatePresence>
+
+          <Footer ritmo={ritmo} onRitmoChange={setRitmo} />
+        </main>
+      </div>
+
+      <ToastStack items={toasts} onDismiss={dismissToast} />
+    </MotionConfig>
   );
 }
