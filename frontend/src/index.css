@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Tokens semánticos del sistema "Tierra & Institucional Rural".
+ * Espejo de tailwind.config.js — si cambia un valor, cámbielo en ambos.
+ */
+:root {
+  --canvas: #f7f6f2;
+  --surface: #ffffff;
+  --panel: #f1efe9;
+  --line: #e3dfd5;
+  --track: #edebe4;
+
+  --ink: #1a1d1a;
+  --ink-soft: #5b615a;
+  --ink-faint: #8b9089;
+
+  --forest: #1e3524;
+  --forest-hover: #294731;
+  --sage: #4a6352;
+  --sage-tint: #eef2ee;
+
+  --ochre: #b8862d;
+  --ochre-hover: #9a6f22;
+  --ochre-tint: #f9f4e8;
+
+  --ok-fg: #245036;
+  --ok-bg: #ecf3ee;
+  --ok-line: #c8ddcf;
+
+  --warn-fg: #8a5314;
+  --warn-bg: #faf1e4;
+  --warn-line: #ead4b2;
+
+  --alert-fg: #8c2d2d;
+  --alert-bg: #f9ecec;
+  --alert-line: #e6caca;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--ochre-tint);
+  color: var(--forest);
+}
+
+/* Barras de progreso: ancho animado, sin rebote (sin reduced-motion). */
+.bar-fill {
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * Micro-patrón topográfico (curvas de nivel) como fondo decorativo.
+ * Se usa con opacidad del elemento ~0.04–0.06 sobre el hero strip bosque
+ * (versión clara) y en el contenedor de territorio (versión oscura).
+ * SVG inline en data-URI; `background-size: cover` para que no se repita.
+ */
+.topo-pattern-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300' viewBox='0 0 800 300' fill='none' stroke='%23F7F6F2' stroke-width='1.2'%3E%3Cpath d='M-20 260 C150 200 260 300 420 230 C560 170 680 250 820 190'/%3E%3Cpath d='M-20 230 C150 170 260 270 420 200 C560 140 680 220 820 160'/%3E%3Cpath d='M-20 200 C150 140 260 240 420 170 C560 110 680 190 820 130'/%3E%3Cpath d='M-20 170 C150 110 260 210 420 140 C560 80 680 160 820 100'/%3E%3Cpath d='M-20 140 C150 80 260 180 420 110 C560 50 680 130 820 70'/%3E%3Cpath d='M-20 110 C150 50 260 150 420 80 C560 20 680 100 820 40'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: center;
+}
+
+.topo-pattern-dark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300' viewBox='0 0 800 300' fill='none' stroke='%231E3524' stroke-width='1.2'%3E%3Cpath d='M-20 260 C150 200 260 300 420 230 C560 170 680 250 820 190'/%3E%3Cpath d='M-20 230 C150 170 260 270 420 200 C560 140 680 220 820 160'/%3E%3Cpath d='M-20 200 C150 140 260 240 420 170 C560 110 680 190 820 130'/%3E%3Cpath d='M-20 170 C150 110 260 210 420 140 C560 80 680 160 820 100'/%3E%3Cpath d='M-20 140 C150 80 260 180 420 110 C560 50 680 130 820 70'/%3E%3Cpath d='M-20 110 C150 50 260 150 420 80 C560 20 680 100 820 40'/%3E%3C/svg%3E");
+  background-size: cover;
+  background-position: center;
+}
+
+/* Entrada sobria del modal (150–200ms, solo al abrir). */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-overlay {
+  animation: fade-in 0.18s ease-out both;
+}
+
+.modal-panel {
+  animation: modal-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill,
+  .modal-overlay,
+  .modal-panel {
+    animation: none;
+    transition: none;
+  }
+}

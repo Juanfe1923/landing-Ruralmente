@@ -1,0 +1,23 @@
+{
+  "name": "ruralmente-observatorio-backend",
+  "version": "1.0.0",
+  "description": "API del Observatorio de Salud Mental y Bienestar — Grupo Ruralmente S.A.S. BIC",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
